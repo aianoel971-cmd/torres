@@ -1,8 +1,7 @@
 <?php
 session_start();
 require_once '../includes/config.php';
-require_once '../includes/auth.php';
-require_once '../includes/admin_layout.php';
+require_once '../includes/modern_dashboard_layout.php';
 
 // Check if user is logged in and is admin
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
@@ -71,29 +70,21 @@ $stats_sql = "SELECT
     FROM leave_requests";
 $stats = $pdo->query($stats_sql)->fetch();
 
-$pageTitle = 'Leave Management';
 ?>
 
-<?php renderAdminHeader($pageTitle); ?>
-
-<style>
-    .stats-card {
-        border-radius: 10px;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    }
-    .leave-card {
-        border-radius: 10px;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    }
-</style>
-
-<?php renderAdminPageHeader($pageTitle); ?>
+<?php 
+// Only render header if not in tabbed interface
+if (!defined('ADMIN_TABBED_INTERFACE')) {
+    renderModernDashboardHeader('Leave Management', 'Manage employee leave requests and approvals', 'leave', 'admin');
+}
+?>
 
 <!-- Leave Management Content Section -->
-<div class="container-fluid mt-4">
-        <div class="row">
-            <div class="col-12">
-                <h2><i class="fas fa-calendar-check"></i> Leave Request Management</h2>
+<div class="modern-card slide-up">
+    <div class="modern-card-header">
+        <h5 class="mb-0">Leave Request Management</h5>
+    </div>
+    <div class="modern-card-body">
                 
                 <?php if ($message): ?>
                     <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -109,121 +100,73 @@ $pageTitle = 'Leave Management';
                     </div>
                 <?php endif; ?>
 
-                <!-- Statistics Cards -->
-                <div class="row mb-4">
-                    <div class="col-md-3">
-                        <div class="card stats-card bg-primary text-white">
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between">
-                                    <div>
-                                        <h4><?php echo $stats['total']; ?></h4>
-                                        <p class="mb-0">Total Requests</p>
-                                    </div>
-                                    <div class="align-self-center">
-                                        <i class="fas fa-clipboard-list fa-2x"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="card stats-card bg-warning text-white">
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between">
-                                    <div>
-                                        <h4><?php echo $stats['pending']; ?></h4>
-                                        <p class="mb-0">Pending</p>
-                                    </div>
-                                    <div class="align-self-center">
-                                        <i class="fas fa-clock fa-2x"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="card stats-card bg-success text-white">
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between">
-                                    <div>
-                                        <h4><?php echo $stats['approved']; ?></h4>
-                                        <p class="mb-0">Approved</p>
-                                    </div>
-                                    <div class="align-self-center">
-                                        <i class="fas fa-check-circle fa-2x"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3">
-                        <div class="card stats-card bg-danger text-white">
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between">
-                                    <div>
-                                        <h4><?php echo $stats['rejected']; ?></h4>
-                                        <p class="mb-0">Rejected</p>
-                                    </div>
-                                    <div class="align-self-center">
-                                        <i class="fas fa-times-circle fa-2x"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+        <!-- Statistics Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <?php renderStatCard('Total Requests', $stats['total'], null, 'positive', 'bi bi-clipboard-list', 'primary'); ?>
+            </div>
+            <div class="col-md-3">
+                <?php renderStatCard('Pending', $stats['pending'], null, 'positive', 'bi bi-clock', 'warning'); ?>
+            </div>
+            <div class="col-md-3">
+                <?php renderStatCard('Approved', $stats['approved'], null, 'positive', 'bi bi-check-circle', 'success'); ?>
+            </div>
+            <div class="col-md-3">
+                <?php renderStatCard('Rejected', $stats['rejected'], null, 'positive', 'bi bi-times-circle', 'danger'); ?>
+            </div>
+        </div>
 
-                <!-- Filters -->
-                <div class="card leave-card mb-4">
-                    <div class="card-body">
-                        <form method="GET" class="row g-3">
-                            <div class="col-md-4">
-                                <label for="status" class="form-label">Filter by Status</label>
-                                <select class="form-select" id="status" name="status">
-                                    <option value="all" <?php echo $status_filter == 'all' ? 'selected' : ''; ?>>All Status</option>
-                                    <option value="pending" <?php echo $status_filter == 'pending' ? 'selected' : ''; ?>>Pending</option>
-                                    <option value="approved" <?php echo $status_filter == 'approved' ? 'selected' : ''; ?>>Approved</option>
-                                    <option value="rejected" <?php echo $status_filter == 'rejected' ? 'selected' : ''; ?>>Rejected</option>
-                                </select>
-                            </div>
-                            <div class="col-md-4">
-                                <label for="type" class="form-label">Filter by Type</label>
-                                <select class="form-select" id="type" name="type">
-                                    <option value="all" <?php echo $type_filter == 'all' ? 'selected' : ''; ?>>All Types</option>
-                                    <option value="vacation" <?php echo $type_filter == 'vacation' ? 'selected' : ''; ?>>Vacation</option>
-                                    <option value="sick" <?php echo $type_filter == 'sick' ? 'selected' : ''; ?>>Sick Leave</option>
-                                    <option value="personal" <?php echo $type_filter == 'personal' ? 'selected' : ''; ?>>Personal</option>
-                                    <option value="emergency" <?php echo $type_filter == 'emergency' ? 'selected' : ''; ?>>Emergency</option>
-                                    <option value="maternity" <?php echo $type_filter == 'maternity' ? 'selected' : ''; ?>>Maternity/Paternity</option>
-                                    <option value="other" <?php echo $type_filter == 'other' ? 'selected' : ''; ?>>Other</option>
-                                </select>
-                            </div>
-                            <div class="col-md-4">
-                                <label class="form-label">&nbsp;</label>
-                                <div>
-                                    <button type="submit" class="btn btn-primary">
-                                        <i class="fas fa-filter"></i> Apply Filters
-                                    </button>
-                                    <a href="leave_management.php" class="btn btn-secondary">
-                                        <i class="fas fa-times"></i> Clear
-                                    </a>
-                                </div>
-                            </div>
-                        </form>
+        <!-- Filters -->
+        <div class="modern-card slide-up mb-4">
+            <div class="modern-card-body">
+                <form method="GET" class="row g-3">
+                    <div class="col-md-4">
+                        <label for="status" class="form-label">Filter by Status</label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="all" <?php echo $status_filter == 'all' ? 'selected' : ''; ?>>All Status</option>
+                            <option value="pending" <?php echo $status_filter == 'pending' ? 'selected' : ''; ?>>Pending</option>
+                            <option value="approved" <?php echo $status_filter == 'approved' ? 'selected' : ''; ?>>Approved</option>
+                            <option value="rejected" <?php echo $status_filter == 'rejected' ? 'selected' : ''; ?>>Rejected</option>
+                        </select>
                     </div>
-                </div>
+                    <div class="col-md-4">
+                        <label for="type" class="form-label">Filter by Type</label>
+                        <select class="form-select" id="type" name="type">
+                            <option value="all" <?php echo $type_filter == 'all' ? 'selected' : ''; ?>>All Types</option>
+                            <option value="vacation" <?php echo $type_filter == 'vacation' ? 'selected' : ''; ?>>Vacation</option>
+                            <option value="sick" <?php echo $type_filter == 'sick' ? 'selected' : ''; ?>>Sick Leave</option>
+                            <option value="personal" <?php echo $type_filter == 'personal' ? 'selected' : ''; ?>>Personal</option>
+                            <option value="emergency" <?php echo $type_filter == 'emergency' ? 'selected' : ''; ?>>Emergency</option>
+                            <option value="maternity" <?php echo $type_filter == 'maternity' ? 'selected' : ''; ?>>Maternity/Paternity</option>
+                            <option value="other" <?php echo $type_filter == 'other' ? 'selected' : ''; ?>>Other</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">&nbsp;</label>
+                        <div>
+                            <button type="submit" class="btn-modern primary">
+                                <i class="bi bi-funnel me-2"></i>Apply Filters
+                            </button>
+                            <a href="leave_management.php" class="btn-modern outline">
+                                <i class="bi bi-x-circle me-2"></i>Clear
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
 
-                <!-- Leave Requests Table -->
-                <div class="card leave-card">
-                    <div class="card-header">
-                        <h5 class="mb-0">Leave Requests (<?php echo count($leave_requests); ?> found)</h5>
-                    </div>
-                    <div class="card-body">
-                        <?php if (empty($leave_requests)): ?>
-                            <p class="text-muted text-center">No leave requests found.</p>
-                        <?php else: ?>
-                            <div class="table-responsive">
-                                <table class="table table-striped">
+        <!-- Leave Requests Table -->
+        <div class="modern-card slide-up">
+            <div class="modern-card-header">
+                <h5 class="mb-0">Leave Requests (<?php echo count($leave_requests); ?> found)</h5>
+            </div>
+            <div class="modern-card-body p-0">
+                <?php if (empty($leave_requests)): ?>
+                    <p class="text-muted text-center p-4">No leave requests found.</p>
+                <?php else: ?>
+                    <div class="table-responsive">
+                        <table class="modern-table">
                                     <thead>
                                         <tr>
                                             <th>Employee</th>
@@ -256,7 +199,7 @@ $pageTitle = 'Leave Management';
                                                     </span>
                                                 </td>
                                                 <td>
-                                                    <span class="badge bg-<?php echo $request['status'] == 'approved' ? 'success' : ($request['status'] == 'rejected' ? 'danger' : 'warning'); ?>">
+                                                    <span class="badge-modern <?php echo $request['status'] == 'approved' ? 'success' : ($request['status'] == 'rejected' ? 'danger' : 'warning'); ?>">
                                                         <?php echo ucfirst(htmlspecialchars($request['status'])); ?>
                                                     </span>
                                                 </td>
@@ -265,11 +208,11 @@ $pageTitle = 'Leave Management';
                                                     <?php if ($request['status'] == 'pending'): ?>
                                                         <form method="POST" class="d-inline">
                                                             <input type="hidden" name="request_id" value="<?php echo $request['id']; ?>">
-                                                            <button type="submit" name="action" value="approve" class="btn btn-sm btn-success" onclick="return confirm('Approve this leave request?')">
-                                                                <i class="fas fa-check"></i>
+                                                            <button type="submit" name="action" value="approve" class="btn-modern success btn-sm" onclick="return confirm('Approve this leave request?')">
+                                                                <i class="bi bi-check me-1"></i>Approve
                                                             </button>
-                                                            <button type="submit" name="action" value="reject" class="btn btn-sm btn-danger" onclick="return confirm('Reject this leave request?')">
-                                                                <i class="fas fa-times"></i>
+                                                            <button type="submit" name="action" value="reject" class="btn-modern danger btn-sm" onclick="return confirm('Reject this leave request?')">
+                                                                <i class="bi bi-x me-1"></i>Reject
                                                             </button>
                                                         </form>
                                                     <?php else: ?>
@@ -280,21 +223,24 @@ $pageTitle = 'Leave Management';
                                         <?php endforeach; ?>
                                     </tbody>
                                 </table>
-                            </div>
-                        <?php endif; ?>
                     </div>
-                </div>
+                <?php endif; ?>
             </div>
         </div>
     </div>
+</div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        // Initialize tooltips
-        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-            return new bootstrap.Tooltip(tooltipTriggerEl);
-        });
-    </script>
+<script>
+    // Initialize tooltips
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+</script>
 
-<?php renderAdminFooter(); ?>
+<?php 
+// Only render footer if not in tabbed interface
+if (!defined('ADMIN_TABBED_INTERFACE')) {
+    renderModernDashboardFooter();
+}
+?>

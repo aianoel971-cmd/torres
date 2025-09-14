@@ -1,16 +1,13 @@
 <?php
 session_start();
 require_once '../includes/config.php';
-require_once '../includes/auth.php';
-require_once '../includes/admin_layout.php';
+require_once '../includes/modern_dashboard_layout.php';
 
 // Check if user is admin
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     header('Location: ../login.php');
     exit;
 }
-
-$pageTitle = 'Reports';
 
 // Get date range from form or default to current month
 $startDate = isset($_GET['start_date']) ? $_GET['start_date'] : date('Y-m-01');
@@ -115,172 +112,129 @@ $avgOccupancy = $avgOccupancyQuery->get_result()->fetch_assoc()['avg_occupancy']
 
 ?>
 
-<?php renderAdminHeader($pageTitle); ?>
+<?php 
+// Only render header if not in tabbed interface
+if (!defined('ADMIN_TABBED_INTERFACE')) {
+    renderModernDashboardHeader('Reports & Analytics', 'Comprehensive hotel performance reports and analytics', 'reports', 'admin');
+}
+?>
 
 <style>
-    .stat-card {
-        background: linear-gradient(135deg, var(--gold-color), #6c757d);
-        color: white;
-    }
     .chart-container {
         position: relative;
         height: 400px;
     }
 </style>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<?php renderAdminPageHeader($pageTitle); ?>
-
 <!-- Reports Content Section -->
-<div class="container-fluid p-4">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h1>Reports & Analytics</h1>
-                <form method="GET" class="d-flex gap-2">
-                    <input type="date" class="form-control" name="start_date" value="<?php echo $startDate; ?>">
-                    <input type="date" class="form-control" name="end_date" value="<?php echo $endDate; ?>">
-                    <button type="submit" class="btn btn-primary">Filter</button>
-                </form>
-            </div>
+<div class="modern-card slide-up">
+    <div class="modern-card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Reports & Analytics</h5>
+            <form method="GET" class="d-flex gap-2">
+                <input type="date" class="form-control" name="start_date" value="<?php echo $startDate; ?>">
+                <input type="date" class="form-control" name="end_date" value="<?php echo $endDate; ?>">
+                <button type="submit" class="btn-modern primary">Filter</button>
+            </form>
+        </div>
+    </div>
+    <div class="modern-card-body">
 
-            <!-- Summary Cards -->
-            <div class="row mb-4">
-                <div class="col-md-3 mb-3">
-                    <div class="card stat-card">
-                        <div class="card-body text-center">
-                            <i class="bi bi-currency-dollar fs-1 mb-2"></i>
-                            <h3>$<?php echo number_format($totalRevenue, 2); ?></h3>
-                            <p class="mb-0">Total Revenue</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3 mb-3">
-                    <div class="card stat-card">
-                        <div class="card-body text-center">
-                            <i class="bi bi-graph-up fs-1 mb-2"></i>
-                            <h3><?php echo number_format($avgOccupancy, 1); ?>%</h3>
-                            <p class="mb-0">Avg Occupancy</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3 mb-3">
-                    <div class="card stat-card">
-                        <div class="card-body text-center">
-                            <i class="bi bi-people fs-1 mb-2"></i>
-                            <h3><?php echo $guestStats['unique_guests'] ?? 0; ?></h3>
-                            <p class="mb-0">Unique Guests</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-3 mb-3">
-                    <div class="card stat-card">
-                        <div class="card-body text-center">
-                            <i class="bi bi-calendar-check fs-1 mb-2"></i>
-                            <h3><?php echo number_format($guestStats['avg_stay_duration'] ?? 0, 1); ?></h3>
-                            <p class="mb-0">Avg Stay (days)</p>
-                        </div>
-                    </div>
-                </div>
+        <!-- Summary Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <?php renderStatCard('Total Revenue', '$' . number_format($totalRevenue, 2), null, 'positive', 'bi bi-currency-dollar', 'primary'); ?>
             </div>
-
-            <!-- Charts Row -->
-            <div class="row mb-4">
-                <div class="col-md-6">
-                    <div class="card">
-                        <div class="card-header">
-                            <h5>Daily Revenue</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="chart-container">
-                                <canvas id="revenueChart"></canvas>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="card">
-                        <div class="card-header">
-                            <h5>Room Type Performance</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="chart-container">
-                                <canvas id="roomTypeChart"></canvas>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div class="col-md-3 mb-3">
+                <?php renderStatCard('Avg Occupancy', number_format($avgOccupancy, 1) . '%', null, 'positive', 'bi bi-graph-up', 'success'); ?>
             </div>
+            <div class="col-md-3 mb-3">
+                <?php renderStatCard('Unique Guests', $guestStats['unique_guests'] ?? 0, null, 'positive', 'bi bi-people', 'info'); ?>
+            </div>
+            <div class="col-md-3 mb-3">
+                <?php renderStatCard('Avg Stay (days)', number_format($guestStats['avg_stay_duration'] ?? 0, 1), null, 'positive', 'bi bi-calendar-check', 'warning'); ?>
+            </div>
+        </div>
 
-            <!-- Detailed Tables -->
-            <div class="row">
-                <div class="col-md-6">
-                    <div class="card">
-                        <div class="card-header">
-                            <h5>Daily Occupancy Report</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="table-responsive">
-                                <table class="table table-striped table-sm">
-                                    <thead>
+        <!-- Charts Row -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <?php renderChartCard('Daily Revenue', 'revenueChart', 'bi bi-graph-up'); ?>
+            </div>
+            <div class="col-md-6">
+                <?php renderChartCard('Room Type Performance', 'roomTypeChart', 'bi bi-pie-chart'); ?>
+            </div>
+        </div>
+
+        <!-- Detailed Tables -->
+        <div class="row">
+            <div class="col-md-6">
+                <div class="modern-card slide-up">
+                    <div class="modern-card-header">
+                        <h5 class="mb-0">Daily Occupancy Report</h5>
+                    </div>
+                    <div class="modern-card-body p-0">
+                        <div class="table-responsive">
+                            <table class="modern-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Occupied</th>
+                                        <th>Total</th>
+                                        <th>Rate</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php while ($row = $occupancyData->fetch_assoc()): ?>
                                         <tr>
-                                            <th>Date</th>
-                                            <th>Occupied</th>
-                                            <th>Total</th>
-                                            <th>Rate</th>
+                                            <td><?php echo date('M d, Y', strtotime($row['date'])); ?></td>
+                                            <td><?php echo $row['occupied_rooms']; ?></td>
+                                            <td><?php echo $row['total_rooms']; ?></td>
+                                            <td><?php echo $row['occupancy_rate']; ?>%</td>
                                         </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php while ($row = $occupancyData->fetch_assoc()): ?>
-                                            <tr>
-                                                <td><?php echo date('M d, Y', strtotime($row['date'])); ?></td>
-                                                <td><?php echo $row['occupied_rooms']; ?></td>
-                                                <td><?php echo $row['total_rooms']; ?></td>
-                                                <td><?php echo $row['occupancy_rate']; ?>%</td>
-                                            </tr>
-                                        <?php endwhile; ?>
-                                    </tbody>
-                                </table>
-                            </div>
+                                    <?php endwhile; ?>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
-                <div class="col-md-6">
-                    <div class="card">
-                        <div class="card-header">
-                            <h5>Daily Revenue Report</h5>
-                        </div>
-                        <div class="card-body">
-                            <div class="table-responsive">
-                                <table class="table table-striped table-sm">
-                                    <thead>
+            </div>
+            <div class="col-md-6">
+                <div class="modern-card slide-up">
+                    <div class="modern-card-header">
+                        <h5 class="mb-0">Daily Revenue Report</h5>
+                    </div>
+                    <div class="modern-card-body p-0">
+                        <div class="table-responsive">
+                            <table class="modern-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Revenue</th>
+                                        <th>Bookings</th>
+                                        <th>Avg/Booking</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php while ($row = $revenueData->fetch_assoc()): ?>
                                         <tr>
-                                            <th>Date</th>
-                                            <th>Revenue</th>
-                                            <th>Bookings</th>
-                                            <th>Avg/Booking</th>
+                                            <td><?php echo date('M d, Y', strtotime($row['date'])); ?></td>
+                                            <td>$<?php echo number_format($row['daily_revenue'], 2); ?></td>
+                                            <td><?php echo $row['bookings_count']; ?></td>
+                                            <td>$<?php echo number_format($row['daily_revenue'] / $row['bookings_count'], 2); ?></td>
                                         </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php while ($row = $revenueData->fetch_assoc()): ?>
-                                            <tr>
-                                                <td><?php echo date('M d, Y', strtotime($row['date'])); ?></td>
-                                                <td>$<?php echo number_format($row['daily_revenue'], 2); ?></td>
-                                                <td><?php echo $row['bookings_count']; ?></td>
-                                                <td>$<?php echo number_format($row['daily_revenue'] / $row['bookings_count'], 2); ?></td>
-                                            </tr>
-                                        <?php endwhile; ?>
-                                    </tbody>
-                                </table>
-                            </div>
+                                    <?php endwhile; ?>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+</div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
+<script>
         // Revenue Chart
         <?php
         $revenueData->data_seek(0);
@@ -358,6 +312,11 @@ $avgOccupancy = $avgOccupancyQuery->get_result()->fetch_assoc()['avg_occupancy']
                 }
             }
         });
-    </script>
+</script>
 
-<?php renderAdminFooter(); ?>
+<?php 
+// Only render footer if not in tabbed interface
+if (!defined('ADMIN_TABBED_INTERFACE')) {
+    renderModernDashboardFooter();
+}
+?>

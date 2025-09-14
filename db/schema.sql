@@ -246,6 +246,21 @@ INSERT INTO guests (first_name, last_name, email, phone, address) VALUES
 ('Jane', 'Smith', 'jane.smith@email.com', '+1234567891', '456 Oak Ave, City, State'),
 ('Mike', 'Johnson', 'mike.johnson@email.com', '+1234567892', '789 Pine Rd, City, State');
 
+-- Custom menu items table for admin-managed user menus
+CREATE TABLE custom_menus (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    title VARCHAR(100) NOT NULL,
+    url VARCHAR(255) NOT NULL,
+    icon VARCHAR(50) DEFAULT 'bi-link',
+    menu_order INT DEFAULT 0,
+    status ENUM('active', 'inactive') DEFAULT 'active',
+    target_roles JSON DEFAULT NULL, -- JSON array of roles that can see this menu
+    created_by INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
 -- Insert default settings
 INSERT INTO settings (setting_key, setting_value, description) VALUES
 ('hotel_name', 'Torres Hotel', 'Name of the hotel'),
@@ -255,3 +270,9 @@ INSERT INTO settings (setting_key, setting_value, description) VALUES
 ('tax_rate', '10.00', 'Tax rate percentage'),
 ('currency', 'USD', 'Currency code'),
 ('pos_receipt_footer', 'Thank you for your business!', 'Footer text for POS receipts');
+
+-- Insert sample custom menu items
+INSERT INTO custom_menus (title, url, icon, menu_order, status, target_roles, created_by) VALUES
+('Hotel Services', '/public/services.php', 'bi-concierge-bell', 1, 'active', '["user", "frontdesk", "housekeeping"]', 1),
+('Guest Feedback', '/public/feedback.php', 'bi-chat-square-text', 2, 'active', '["user", "frontdesk"]', 1),
+('Hotel Information', '/public/landing.php', 'bi-info-circle', 3, 'active', '["user", "frontdesk", "housekeeping"]', 1);}]}}}

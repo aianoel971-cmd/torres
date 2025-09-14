@@ -22,8 +22,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($result->num_rows === 1) {
         $user = $result->fetch_assoc();
         
-        // Verify password
-        if (password_verify($password, $user['password'])) {
+        // Verify password (check if it's hashed or plain text)
+        $password_valid = false;
+        if (password_get_info($user['password'])['algo'] !== null) {
+            // Password is hashed, use password_verify
+            $password_valid = password_verify($password, $user['password']);
+        } else {
+            // Password is plain text (legacy), use direct comparison
+            $password_valid = ($password === $user['password']);
+        }
+        
+        if ($password_valid) {
             // Set session variables
             $_SESSION['user_id'] = $user['id'];
             $_SESSION['username'] = $user['username'];

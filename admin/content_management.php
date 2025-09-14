@@ -1,13 +1,11 @@
 <?php
 session_start();
 require_once '../includes/config.php';
-require_once '../includes/admin_layout.php';
-
-$pageTitle = 'Content Management';
+require_once '../includes/modern_dashboard_layout.php';
 
 // Check if user is logged in and is admin
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
-    header('Location: ../public/login.php');
+    header('Location: ../login.php');
     exit();
 }
 
@@ -54,52 +52,71 @@ foreach ($content_items as $item) {
     $content_by_section[$item['section']][] = $item;
 }
 ?>
-<?php renderAdminHeader($pageTitle, 'content'); ?>
-    <style>
-        .content-section {
-            background: white;
-            border-radius: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-            margin-bottom: 2rem;
-        }
-        
-        .section-header {
-            background: var(--gold-color);
-            color: white;
-            padding: 1rem;
-            border-radius: 10px 10px 0 0;
-            font-weight: 600;
-        }
-        
-        .content-item {
-            border-bottom: 1px solid #e2e8f0;
-            padding: 1rem;
-        }
-        
-        .content-item:last-child {
-            border-bottom: none;
-        }
-        
-        .btn-edit {
-            background: var(--gold-color);
-            border: none;
-            color: white;
-        }
-        
-        .btn-edit:hover {
-            background: #b8941f;
-            color: white;
-        }
-    </style>
-<?php renderAdminPageHeader('Content Management', 'Manage website content and landing page information'); ?>
+<?php 
+// Only render header if not in tabbed interface
+if (!defined('ADMIN_TABBED_INTERFACE')) {
+    renderModernDashboardHeader('Content Management', 'Manage website content and landing page information', 'content', 'admin');
+}
+?>
+
+<style>
+    .content-section {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        margin-bottom: 2rem;
+        overflow: hidden;
+    }
+    
+    .section-header {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        color: white;
+        padding: 1.5rem;
+        font-weight: 600;
+    }
+    
+    .content-item {
+        border-bottom: 1px solid #e2e8f0;
+        padding: 1.5rem;
+        transition: background-color 0.3s ease;
+    }
+    
+    .content-item:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .content-item:last-child {
+        border-bottom: none;
+    }
+    
+    .btn-edit {
+        background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+        border: none;
+        color: white;
+        border-radius: 8px;
+        padding: 0.5rem 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-edit:hover {
+        background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+</style>
 
 <!-- Content Management Section -->
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Landing Page Content Management</h2>
-    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addContentModal">
-        <i class="bi bi-plus-circle me-2"></i>Add New Content
-    </button>
-</div>
+<div class="modern-card slide-up">
+    <div class="modern-card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Landing Page Content Management</h5>
+            <button class="btn-modern primary" data-bs-toggle="modal" data-bs-target="#addContentModal">
+                <i class="bi bi-plus-circle me-2"></i>Add New Content
+            </button>
+        </div>
+    </div>
+    <div class="modern-card-body">
 
 <?php if (isset($success_message)): ?>
     <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -246,17 +263,23 @@ endforeach;
             </div>
         </div>
     </div>
-    
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        function editContent(key, value, type) {
-            document.getElementById('edit_content_key').value = key;
-            document.getElementById('edit_key_display').value = key;
-            document.getElementById('edit_content_value').value = value;
-            
-            const modal = new bootstrap.Modal(document.getElementById('editContentModal'));
-            modal.show();
-        }
-    </script>
+    </div>
+</div>
 
-<?php renderAdminFooter(); ?>
+<script>
+    function editContent(key, value, type) {
+        document.getElementById('edit_content_key').value = key;
+        document.getElementById('edit_key_display').value = key;
+        document.getElementById('edit_content_value').value = value;
+        
+        const modal = new bootstrap.Modal(document.getElementById('editContentModal'));
+        modal.show();
+    }
+</script>
+
+<?php 
+// Only render footer if not in tabbed interface
+if (!defined('ADMIN_TABBED_INTERFACE')) {
+    renderModernDashboardFooter();
+}
+?>

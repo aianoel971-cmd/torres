@@ -2,6 +2,7 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/auth.php';
+require_once '../includes/modern_dashboard_layout.php';
 
 // Check if user is HR
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'hr') {
@@ -9,7 +10,7 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'hr') {
     exit;
 }
 
-$pageTitle = 'HR Dashboard';
+
 
 // Get employee statistics
 $totalEmployeesQuery = $conn->prepare("
@@ -68,152 +69,8 @@ $todayAttendanceQuery = $conn->prepare("
 $todayAttendanceQuery->execute();
 $todayAttendance = $todayAttendanceQuery->get_result();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $pageTitle; ?> | <?php echo APP_NAME; ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<?php renderModernDashboardHeader('HR Dashboard - Torres Hotel', 'hr'); ?>
     <style>
-        :root {
-            --primary-color: <?php echo APP_THEME_COLOR; ?>;
-            --gold: #D4AF37;
-            --success: #28a745;
-            --danger: #dc3545;
-            --warning: #ffc107;
-            --info: #17a2b8;
-            --light: #f8f9fa;
-            --dark: #343a40;
-        }
-        
-        body {
-            background-color: #f5f6fa;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        
-        .sidebar {
-            height: 100vh;
-            background: linear-gradient(135deg, var(--primary-color), var(--gold));
-            border-right: none;
-            position: fixed;
-            width: 280px;
-            box-shadow: 4px 0 15px rgba(0,0,0,0.1);
-        }
-        
-        .sidebar .nav-link {
-            color: rgba(255,255,255,0.8);
-            border-radius: 12px;
-            margin: 4px 8px;
-            padding: 12px 16px;
-            transition: all 0.3s ease;
-        }
-        
-        .sidebar .nav-link:hover {
-            background-color: rgba(255,255,255,0.1);
-            color: white;
-            transform: translateX(5px);
-        }
-        
-        .sidebar .nav-link.active {
-            background-color: rgba(255,255,255,0.2);
-            color: white;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-        }
-        
-        .main-content {
-            margin-left: 280px;
-            padding: 30px;
-            min-height: 100vh;
-        }
-        
-        .dashboard-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-radius: 20px;
-            padding: 30px;
-            color: white;
-            margin-bottom: 30px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-        }
-        
-        .stat-card {
-            border: none;
-            border-radius: 20px;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-            transition: all 0.3s ease;
-            overflow: hidden;
-            position: relative;
-        }
-        
-        .stat-card:hover {
-            transform: translateY(-8px);
-            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
-        }
-        
-        .stat-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: linear-gradient(90deg, var(--gold), var(--primary-color));
-        }
-        
-        .staff-card {
-            background: white;
-            border-radius: 20px;
-            padding: 25px;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-            transition: all 0.3s ease;
-            border: none;
-        }
-        
-        .staff-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
-        }
-        
-        .attendance-card {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-radius: 20px;
-            padding: 25px;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-        }
-        
-        .leave-card {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            color: white;
-            border-radius: 20px;
-            padding: 25px;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-        }
-        
-        .payroll-card {
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            color: white;
-            border-radius: 20px;
-            padding: 25px;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-        }
-        
-        .department-card {
-            background: white;
-            border-radius: 15px;
-            padding: 20px;
-            margin-bottom: 15px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
-            border-left: 4px solid var(--gold);
-            transition: all 0.3s ease;
-        }
-        
-        .department-card:hover {
-            transform: translateX(5px);
-            box-shadow: 0 6px 20px rgba(0,0,0,0.12);
-        }
-        
         .employee-item {
             background: white;
             border-radius: 12px;
@@ -224,261 +81,155 @@ $todayAttendance = $todayAttendanceQuery->get_result();
             transition: all 0.3s ease;
         }
         
-        .employee-item:hover {
-            transform: translateX(3px);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        }
-        
-        .quick-action-btn {
+        .department-card {
             background: white;
-            border: 2px solid #e9ecef;
             border-radius: 15px;
             padding: 20px;
-            text-decoration: none;
-            color: var(--dark);
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            border-left: 4px solid var(--gold-color);
             transition: all 0.3s ease;
-            display: block;
-            text-align: center;
         }
         
-        .quick-action-btn:hover {
-            border-color: var(--primary-color);
-            color: var(--primary-color);
-            transform: translateY(-3px);
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-        }
-        
-        .progress-ring {
-            width: 80px;
-            height: 80px;
-        }
-        
-        .table {
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-        }
-        
-        .table th {
-            background-color: var(--light);
-            border-top: none;
-            font-weight: 600;
-            color: var(--dark);
-            padding: 15px;
-        }
-        
-        .table td {
-            padding: 15px;
-            vertical-align: middle;
-        }
-        
-        .badge {
-            padding: 8px 12px;
-            border-radius: 20px;
-            font-weight: 500;
-        }
-        
-        .current-time {
-            font-size: 1.2rem;
-            font-weight: 600;
-            color: rgba(255,255,255,0.9);
-        }
-        
-        .metric-value {
-            font-size: 2.5rem;
-            font-weight: 700;
-            margin-bottom: 5px;
-        }
-        
-        .metric-label {
-            font-size: 0.9rem;
-            opacity: 0.8;
+        .department-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.12);
         }
     </style>
-</head>
-<body>
-    <!-- Sidebar -->
-    <div class="sidebar p-3">
-        <div class="d-flex align-items-center mb-3">
-            <img src="../assets/images/logo.png" alt="<?php echo APP_NAME; ?> Logo" class="me-2" style="height: 40px;">
-            <span class="fs-4 text-primary fw-bold"><?php echo APP_NAME; ?></span>
-        </div>
-        <hr>
-        <ul class="nav nav-pills flex-column">
-            <li class="nav-item">
-                <a class="nav-link active" href="dashboard.php">
-                    <i class="bi bi-speedometer2 me-2"></i> Dashboard
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="employees.php">
-                    <i class="bi bi-people me-2"></i> Employees
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="attendance.php">
-                    <i class="bi bi-clock me-2"></i> Attendance
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="leave_requests.php">
-                    <i class="bi bi-calendar-x me-2"></i> Leave Requests
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="payroll.php">
-                    <i class="bi bi-cash-stack me-2"></i> Payroll
-                </a>
-            </li>
-        </ul>
-        <hr>
-        <div class="dropdown">
-            <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle" data-bs-toggle="dropdown">
-                <i class="bi bi-person-circle me-2"></i>
-                <strong><?php echo $_SESSION['first_name']; ?></strong>
-            </a>
-            <ul class="dropdown-menu">
-                <li><a class="dropdown-item" href="../logout.php">Logout</a></li>
-            </ul>
-        </div>
-    </div>
 
-    <!-- Main Content -->
-    <div class="main-content">
-        <!-- Dashboard Header -->
-        <div class="dashboard-header">
-            <div class="row align-items-center">
+    <div class="dashboard-wrapper">
+        <div class="main-content">
+            <!-- Dashboard Header -->
+            <?php 
+            renderDashboardHeader(
+                'HR Management Center',
+                'Employee management & workforce analytics',
+                'fas fa-users'
+            );
+            ?>
+            <!-- Enhanced Stats Cards -->
+            <div class="row mb-4">
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stat-card stat-card-ocean shadow-soft">
+                        <div class="stat-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number"><?php echo $totalEmployees; ?></div>
+                            <div class="stat-label">Total Employees</div>
+                            <small class="text-white-50">Active workforce</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stat-card stat-card-emerald shadow-soft">
+                        <div class="stat-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number"><?php echo $presentToday; ?></div>
+                            <div class="stat-label">Present Today</div>
+                            <small class="text-white-50">Currently working</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stat-card stat-card-sunset shadow-soft">
+                        <div class="stat-icon">
+                            <i class="fas fa-calendar-times"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number"><?php echo $pendingLeave; ?><?php if($pendingLeave > 0): ?><span class="notification-badge"><?php echo $pendingLeave; ?></span><?php endif; ?></div>
+                            <div class="stat-label">Pending Leave</div>
+                            <small class="text-white-50">Awaiting approval</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6 mb-4">
+                    <div class="stat-card stat-card-purple shadow-soft">
+                        <div class="stat-icon">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                        <div class="stat-content">
+                            <div class="stat-number">12</div>
+                            <div class="stat-label">Payroll Due</div>
+                            <small class="text-white-50">This month</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Department Overview -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="modern-card">
+                        <div class="card-header">
+                            <h5 class="card-title"><i class="fas fa-building me-2"></i>Department Overview</h5>
+                            <span class="badge-primary">6 Departments</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-2 mb-3">
+                                    <div class="department-card text-center">
+                                        <i class="fas fa-concierge-bell fs-2 text-primary mb-2"></i>
+                                        <div class="fw-bold">8</div>
+                                        <div class="small text-muted">Front Desk</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2 mb-3">
+                                    <div class="department-card text-center">
+                                        <i class="fas fa-broom fs-2 text-success mb-2"></i>
+                                        <div class="fw-bold">12</div>
+                                        <div class="small text-muted">Housekeeping</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2 mb-3">
+                                    <div class="department-card text-center">
+                                        <i class="fas fa-tools fs-2 text-warning mb-2"></i>
+                                        <div class="fw-bold">6</div>
+                                        <div class="small text-muted">Maintenance</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2 mb-3">
+                                    <div class="department-card text-center">
+                                        <i class="fas fa-utensils fs-2 text-info mb-2"></i>
+                                        <div class="fw-bold">15</div>
+                                        <div class="small text-muted">Restaurant</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2 mb-3">
+                                    <div class="department-card text-center">
+                                        <i class="fas fa-shield-alt fs-2 text-danger mb-2"></i>
+                                        <div class="fw-bold">4</div>
+                                        <div class="small text-muted">Security</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-2 mb-3">
+                                    <div class="department-card text-center">
+                                        <i class="fas fa-user-tie fs-2 text-secondary mb-2"></i>
+                                        <div class="fw-bold">3</div>
+                                        <div class="small text-muted">Management</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Attendance Summary & Leave Management -->
+            <div class="row mb-4">
                 <div class="col-md-8">
-                    <h1 class="mb-2">HR Management Dashboard</h1>
-                    <p class="mb-0 opacity-75">Welcome back, <?php echo $_SESSION['first_name'] . ' ' . $_SESSION['last_name']; ?>! Here's your staff overview for today.</p>
-                </div>
-                <div class="col-md-4 text-end">
-                    <div class="current-time"><?php echo date('l, F j, Y'); ?></div>
-                    <div class="current-time"><?php echo date('g:i A'); ?></div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Staff Overview Cards -->
-        <div class="row mb-4">
-            <div class="col-md-3 mb-3">
-                <div class="staff-card">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="metric-value text-primary"><?php echo $totalEmployees; ?></div>
-                        <i class="bi bi-people fs-1 text-primary opacity-75"></i>
-                    </div>
-                    <div class="metric-label text-muted">Total Staff Members</div>
-                    <div class="small text-success mt-2">
-                        <i class="bi bi-arrow-up"></i> 5 new hires this month
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 mb-3">
-                <div class="attendance-card">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="metric-value"><?php echo $presentToday; ?></div>
-                        <i class="bi bi-check-circle fs-1 opacity-75"></i>
-                    </div>
-                    <div class="metric-label">Present Today</div>
-                    <div class="small mt-2 opacity-75">
-                        <?php echo round(($presentToday / $totalEmployees) * 100, 1); ?>% attendance rate
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 mb-3">
-                <div class="leave-card">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="metric-value"><?php echo $pendingLeave; ?></div>
-                        <i class="bi bi-calendar-x fs-1 opacity-75"></i>
-                    </div>
-                    <div class="metric-label">Pending Leave Requests</div>
-                    <div class="small mt-2 opacity-75">
-                        Requires immediate review
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 mb-3">
-                <div class="payroll-card">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="metric-value">12</div>
-                        <i class="bi bi-cash-stack fs-1 opacity-75"></i>
-                    </div>
-                    <div class="metric-label">Payroll Processing</div>
-                    <div class="small mt-2 opacity-75">
-                        Due in 3 days
-                    </div>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Department Overview -->
-        <div class="row mb-4">
-            <div class="col-md-12">
-                <div class="staff-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0"><i class="bi bi-building me-2"></i>Department Overview</h5>
-                        <span class="badge bg-primary">5 Departments</span>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-2">
-                            <div class="department-card text-center">
-                                <i class="bi bi-reception-4 fs-2 text-primary mb-2"></i>
-                                <div class="fw-bold">8</div>
-                                <div class="small text-muted">Front Desk</div>
+                    <div class="modern-card">
+                        <div class="card-header">
+                            <h5 class="card-title"><i class="fas fa-clock me-2"></i>Today's Attendance Summary</h5>
+                            <div class="d-flex gap-2">
+                                <span class="badge-success">On Time: <?php echo $presentToday; ?></span>
+                                <span class="badge-warning">Late: 2</span>
+                                <span class="badge-danger">Absent: <?php echo $totalEmployees - $presentToday; ?></span>
                             </div>
                         </div>
-                        <div class="col-md-2">
-                            <div class="department-card text-center">
-                                <i class="bi bi-house fs-2 text-success mb-2"></i>
-                                <div class="fw-bold">12</div>
-                                <div class="small text-muted">Housekeeping</div>
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <div class="department-card text-center">
-                                <i class="bi bi-tools fs-2 text-warning mb-2"></i>
-                                <div class="fw-bold">6</div>
-                                <div class="small text-muted">Maintenance</div>
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <div class="department-card text-center">
-                                <i class="bi bi-cup-hot fs-2 text-info mb-2"></i>
-                                <div class="fw-bold">15</div>
-                                <div class="small text-muted">Restaurant</div>
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <div class="department-card text-center">
-                                <i class="bi bi-shield-check fs-2 text-danger mb-2"></i>
-                                <div class="fw-bold">4</div>
-                                <div class="small text-muted">Security</div>
-                            </div>
-                        </div>
-                        <div class="col-md-2">
-                            <div class="department-card text-center">
-                                <i class="bi bi-people fs-2 text-secondary mb-2"></i>
-                                <div class="fw-bold">3</div>
-                                <div class="small text-muted">Management</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Attendance Summary & Leave Management -->
-        <div class="row mb-4">
-            <div class="col-md-8">
-                <div class="attendance-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Today's Attendance Summary</h5>
-                        <div class="d-flex gap-2">
-                            <span class="badge bg-success">On Time: <?php echo $presentToday; ?></span>
-                            <span class="badge bg-warning">Late: 2</span>
-                            <span class="badge bg-danger">Absent: <?php echo $totalEmployees - $presentToday; ?></span>
-                        </div>
-                    </div>
+                        <div class="card-body">
                     
                     <?php if ($todayAttendance->num_rows > 0): ?>
                         <div class="employee-list">
@@ -491,7 +242,7 @@ $todayAttendance = $todayAttendanceQuery->get_result();
                                 <div class="employee-item d-flex justify-content-between align-items-center">
                                     <div class="d-flex align-items-center">
                                         <div class="employee-avatar me-3">
-                                            <i class="bi bi-person-circle fs-4"></i>
+                                            <i class="fas fa-user-circle fs-4"></i>
                                         </div>
                                         <div>
                                             <div class="fw-medium"><?php echo htmlspecialchars($attendance['employee_name']); ?></div>
@@ -507,19 +258,19 @@ $todayAttendance = $todayAttendanceQuery->get_result();
                                         $statusClass = '';
                                         switch($attendance['status']) {
                                             case 'present':
-                                                $statusClass = 'bg-success';
+                                                $statusClass = 'badge-success';
                                                 break;
                                             case 'late':
-                                                $statusClass = 'bg-warning';
+                                                $statusClass = 'badge-warning';
                                                 break;
                                             case 'absent':
-                                                $statusClass = 'bg-danger';
+                                                $statusClass = 'badge-danger';
                                                 break;
                                             default:
-                                                $statusClass = 'bg-secondary';
+                                                $statusClass = 'badge-secondary';
                                         }
                                         ?>
-                                        <span class="badge <?php echo $statusClass; ?> mt-1"><?php echo ucfirst($attendance['status']); ?></span>
+                                        <span class="<?php echo $statusClass; ?> mt-1"><?php echo ucfirst($attendance['status']); ?></span>
                                     </div>
                                 </div>
                             <?php endwhile; ?>
@@ -529,18 +280,20 @@ $todayAttendance = $todayAttendanceQuery->get_result();
                                 </div>
                             <?php endif; ?>
                         </div>
-                    <?php else: ?>
-                        <p class="text-muted mb-0">No attendance records for today.</p>
-                    <?php endif; ?>
-                </div>
-            </div>
-            
-            <div class="col-md-4">
-                <div class="leave-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0"><i class="bi bi-calendar-x me-2"></i>Leave Requests</h5>
-                        <span class="badge bg-warning"><?php echo $pendingLeave; ?> Pending</span>
+                        <?php else: ?>
+                            <p class="text-muted mb-0">No attendance records for today.</p>
+                        <?php endif; ?>
+                        </div>
                     </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="modern-card">
+                        <div class="card-header">
+                            <h5 class="card-title"><i class="fas fa-calendar-times me-2"></i>Leave Requests</h5>
+                            <span class="badge-warning"><?php echo $pendingLeave; ?> Pending</span>
+                        </div>
+                        <div class="card-body">
                     
                     <?php if ($recentLeave->num_rows > 0): ?>
                         <div class="leave-requests">
@@ -562,48 +315,50 @@ $todayAttendance = $todayAttendanceQuery->get_result();
                                             $statusClass = '';
                                             switch ($leave['status']) {
                                                 case 'approved':
-                                                    $statusClass = 'bg-success';
+                                                    $statusClass = 'badge-success';
                                                     break;
                                                 case 'rejected':
-                                                    $statusClass = 'bg-danger';
+                                                    $statusClass = 'badge-danger';
                                                     break;
                                                 default:
-                                                    $statusClass = 'bg-warning';
+                                                    $statusClass = 'badge-warning';
                                             }
                                             ?>
-                                            <span class="badge <?php echo $statusClass; ?>"><?php echo ucfirst($leave['status']); ?></span>
+                                            <span class="<?php echo $statusClass; ?>"><?php echo ucfirst($leave['status']); ?></span>
                                         </div>
                                     </div>
                                     <?php if ($leave['status'] == 'pending'): ?>
                                         <div class="mt-2">
-                                            <button class="btn btn-success btn-sm me-1">Approve</button>
-                                            <button class="btn btn-danger btn-sm">Reject</button>
+                                            <button class="btn-modern btn-success-modern btn-sm me-1">Approve</button>
+                                            <button class="btn-modern btn-sm" style="background: var(--danger-gradient); color: white; border: none;">Reject</button>
                                         </div>
                                     <?php endif; ?>
                                 </div>
                             <?php endwhile; ?>
                             <div class="text-center mt-3">
-                                <a href="leave_requests.php" class="btn btn-outline-primary btn-sm">Manage All Requests</a>
+                                <a href="leave_requests.php" class="btn-modern btn-glass btn-sm"><i class="fas fa-list me-2"></i>Manage All Requests</a>
                             </div>
                         </div>
-                    <?php else: ?>
-                        <p class="text-muted mb-0">No recent leave requests.</p>
-                    <?php endif; ?>
-                </div>
-            </div>
-        </div>
-
-        <!-- Payroll Processing Queue & Quick Actions -->
-        <div class="row">
-            <div class="col-md-8">
-                <div class="payroll-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0"><i class="bi bi-cash-stack me-2"></i>Payroll Processing Queue</h5>
-                        <div class="d-flex gap-2">
-                            <span class="badge bg-warning">12 Pending</span>
-                            <span class="badge bg-info">Due: Dec 31</span>
+                        <?php else: ?>
+                            <p class="text-muted mb-0">No recent leave requests.</p>
+                        <?php endif; ?>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            <!-- Payroll Processing Queue & Quick Actions -->
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="modern-card">
+                        <div class="card-header">
+                            <h5 class="card-title"><i class="fas fa-money-bill-wave me-2"></i>Payroll Processing Queue</h5>
+                            <div class="d-flex gap-2">
+                                <span class="badge-warning">12 Pending</span>
+                                <span class="badge-info">Due: Dec 31</span>
+                            </div>
+                        </div>
+                        <div class="card-body">
                     
                     <div class="payroll-progress mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
@@ -618,46 +373,46 @@ $todayAttendance = $todayAttendanceQuery->get_result();
                     <div class="payroll-items">
                         <div class="payroll-item d-flex justify-content-between align-items-center">
                             <div class="d-flex align-items-center">
-                                <i class="bi bi-building text-primary me-3 fs-5"></i>
+                                <i class="fas fa-building text-primary me-3 fs-5"></i>
                                 <div>
                                     <div class="fw-medium">Front Desk Department</div>
                                     <div class="small text-muted">8 employees • $12,400 total</div>
                                 </div>
                             </div>
-                            <span class="badge bg-success">Processed</span>
+                            <span class="badge-success">Processed</span>
                         </div>
                         
                         <div class="payroll-item d-flex justify-content-between align-items-center">
                             <div class="d-flex align-items-center">
-                                <i class="bi bi-house text-success me-3 fs-5"></i>
+                                <i class="fas fa-broom text-success me-3 fs-5"></i>
                                 <div>
                                     <div class="fw-medium">Housekeeping Department</div>
                                     <div class="small text-muted">12 employees • $18,600 total</div>
                                 </div>
                             </div>
-                            <span class="badge bg-success">Processed</span>
+                            <span class="badge-success">Processed</span>
                         </div>
                         
                         <div class="payroll-item d-flex justify-content-between align-items-center">
                             <div class="d-flex align-items-center">
-                                <i class="bi bi-cup-hot text-info me-3 fs-5"></i>
+                                <i class="fas fa-utensils text-info me-3 fs-5"></i>
                                 <div>
                                     <div class="fw-medium">Restaurant Department</div>
                                     <div class="small text-muted">15 employees • $22,500 total</div>
                                 </div>
                             </div>
-                            <span class="badge bg-warning">Pending</span>
+                            <span class="badge-warning">Pending</span>
                         </div>
                         
                         <div class="payroll-item d-flex justify-content-between align-items-center">
                             <div class="d-flex align-items-center">
-                                <i class="bi bi-tools text-warning me-3 fs-5"></i>
+                                <i class="fas fa-tools text-warning me-3 fs-5"></i>
                                 <div>
                                     <div class="fw-medium">Maintenance Department</div>
                                     <div class="small text-muted">6 employees • $9,600 total</div>
                                 </div>
                             </div>
-                            <span class="badge bg-warning">Pending</span>
+                            <span class="badge-warning">Pending</span>
                         </div>
                     </div>
                     
@@ -669,51 +424,52 @@ $todayAttendance = $todayAttendanceQuery->get_result();
             </div>
             
             <div class="col-md-4">
-                <div class="staff-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="mb-0"><i class="bi bi-lightning me-2"></i>Quick Actions</h5>
+                <div class="modern-card">
+                    <div class="card-header">
+                        <h5 class="card-title"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
                     </div>
-                    
-                    <div class="quick-actions">
-                        <a href="employees.php" class="quick-action-btn">
-                            <i class="bi bi-person-plus"></i>
-                            <div>
-                                <div class="fw-medium">Add Employee</div>
-                                <div class="small text-muted">Register new staff member</div>
-                            </div>
-                        </a>
-                        
-                        <a href="attendance.php" class="quick-action-btn">
-                            <i class="bi bi-clock-history"></i>
-                            <div>
-                                <div class="fw-medium">Attendance Report</div>
-                                <div class="small text-muted">View detailed attendance</div>
-                            </div>
-                        </a>
-                        
-                        <a href="leave_requests.php" class="quick-action-btn">
-                            <i class="bi bi-calendar-check"></i>
-                            <div>
-                                <div class="fw-medium">Approve Leaves</div>
-                                <div class="small text-muted"><?php echo $pendingLeave; ?> requests pending</div>
-                            </div>
-                        </a>
-                        
-                        <a href="payroll.php" class="quick-action-btn">
-                            <i class="bi bi-calculator"></i>
-                            <div>
-                                <div class="fw-medium">Generate Payslips</div>
-                                <div class="small text-muted">Create monthly payslips</div>
-                            </div>
-                        </a>
-                        
-                        <a href="employees.php?action=performance" class="quick-action-btn">
-                            <i class="bi bi-graph-up"></i>
-                            <div>
-                                <div class="fw-medium">Performance Review</div>
-                                <div class="small text-muted">Evaluate staff performance</div>
-                            </div>
-                        </a>
+                    <div class="card-body">
+                        <div class="quick-actions">
+                            <a href="employees.php" class="quick-action-btn">
+                                <i class="fas fa-user-plus"></i>
+                                <div>
+                                    <div class="fw-medium">Add Employee</div>
+                                    <div class="small text-muted">Register new staff member</div>
+                                </div>
+                            </a>
+                            
+                            <a href="attendance.php" class="quick-action-btn">
+                                <i class="fas fa-clock"></i>
+                                <div>
+                                    <div class="fw-medium">Attendance Report</div>
+                                    <div class="small text-muted">View detailed attendance</div>
+                                </div>
+                            </a>
+                            
+                            <a href="leave_requests.php" class="quick-action-btn">
+                                <i class="fas fa-calendar-check"></i>
+                                <div>
+                                    <div class="fw-medium">Approve Leaves</div>
+                                    <div class="small text-muted"><?php echo $pendingLeave; ?> requests pending</div>
+                                </div>
+                            </a>
+                            
+                            <a href="payroll.php" class="quick-action-btn">
+                                <i class="fas fa-calculator"></i>
+                                <div>
+                                    <div class="fw-medium">Generate Payslips</div>
+                                    <div class="small text-muted">Create monthly payslips</div>
+                                </div>
+                            </a>
+                            
+                            <a href="employees.php?action=performance" class="quick-action-btn">
+                                <i class="fas fa-chart-line"></i>
+                                <div>
+                                    <div class="fw-medium">Performance Review</div>
+                                    <div class="small text-muted">Evaluate staff performance</div>
+                                </div>
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>

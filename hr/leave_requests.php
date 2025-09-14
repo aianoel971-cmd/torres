@@ -2,6 +2,7 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/auth.php';
+require_once '../includes/modern_dashboard_layout.php';
 
 // Check if user is HR
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'hr') {
@@ -223,7 +224,7 @@ $stats = $statsQuery->get_result()->fetch_assoc();
     <!-- Sidebar -->
     <div class="sidebar p-3">
         <div class="d-flex align-items-center mb-3">
-            <img src="../assets/images/logo.png" alt="<?php echo APP_NAME; ?> Logo" class="me-2" style="height: 40px;">
+            <img src="<?php echo getLogoPath(); ?>" alt="<?php echo APP_NAME; ?> Logo" class="me-2" style="height: 40px;">
             <span class="fs-4 text-primary fw-bold"><?php echo APP_NAME; ?></span>
         </div>
         <hr>

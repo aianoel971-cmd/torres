@@ -2,6 +2,8 @@
 session_start();
 require_once '../includes/auth.php';
 require_once '../includes/config.php';
+require_once '../includes/functions.php';
+require_once 'includes/pos_header.php';
 
 // Check if user is logged in and has cashier role
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'pos_cashier') {
@@ -56,7 +58,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     $tax = floatval($_POST['tax']);
     $final_amount = floatval($_POST['final_amount']);
     $cart_items = json_decode($_POST['cart_items'], true);
+    $booking_id = !empty($_POST['booking_id']) ? intval($_POST['booking_id']) : null;
+    $cash_amount = floatval($_POST['cash_amount'] ?? 0);
     $rfid_card_id = null;
+    
+    // Handle cash payment validation
+    if ($payment_method === 'cash') {
+        if ($cash_amount <= 0) {
+            $error_message = "Please enter cash amount received.";
+        } elseif ($cash_amount < $final_amount) {
+            $error_message = "Insufficient cash amount. Required: ₱" . number_format($final_amount, 2) . ", Received: ₱" . number_format($cash_amount, 2);
+        }
+    }
     
     // Handle RFID payment
     if ($payment_method === 'rfid') {
@@ -88,8 +101,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $conn->begin_transaction();
             
             // Insert sale record
-            $stmt = $conn->prepare("INSERT INTO sales (sale_number, subtotal, tax_amount, discount_amount, final_amount, payment_method, rfid_card_id, cashier_id, sale_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())");
-            $stmt->bind_param("sdddsiii", $sale_number, $subtotal, $tax, $discount, $final_amount, $payment_method, $rfid_card_id, $user_id);
+            $stmt = $conn->prepare("INSERT INTO sales (sale_number, subtotal, tax_amount, discount_amount, final_amount, payment_method, rfid_card_id, cashier_id, booking_id, sale_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+            $stmt->bind_param("sdddsiiis", $sale_number, $subtotal, $tax, $discount, $final_amount, $payment_method, $rfid_card_id, $user_id, $booking_id);
             $stmt->execute();
             
             $sale_id = $conn->insert_id;
@@ -127,6 +140,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $conn->commit();
             $success_message = "Sale completed successfully! Sale Number: " . $sale_number;
             
+            // Add change amount for cash payments
+            if ($payment_method === 'cash' && $cash_amount > $final_amount) {
+                $change_amount = $cash_amount - $final_amount;
+                $success_message .= " | Change Due: ₱" . number_format($change_amount, 2);
+            }
+            
         } catch (Exception $e) {
             $conn->rollback();
             $error_message = "Error processing sale: " . $e->getMessage();
@@ -143,112 +162,10 @@ $categories_query = "SELECT * FROM categories ORDER BY name";
 $categories_result = $conn->query($categories_query);
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Point of Sale - Torres Farm Hotel</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../assets/css/font-awesome.min.css" rel="stylesheet">
-    <style>
-        .sidebar {
-            min-height: 100vh;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        }
-        .nav-link {
-            color: rgba(255,255,255,0.8) !important;
-            transition: all 0.3s ease;
-        }
-        .nav-link:hover, .nav-link.active {
-            color: white !important;
-            background-color: rgba(255,255,255,0.1);
-            border-radius: 8px;
-        }
-        .product-card {
-            cursor: pointer;
-            transition: all 0.3s ease;
-            border: 2px solid transparent;
-        }
-        .product-card:hover {
-            transform: translateY(-2px);
-            border-color: #667eea;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-        }
-        .cart-section {
-            background: #f8f9fa;
-            border-radius: 15px;
-            min-height: 600px;
-        }
-        .cart-item {
-            border-bottom: 1px solid #dee2e6;
-            padding: 10px 0;
-        }
-        .cart-item:last-child {
-            border-bottom: none;
-        }
-        .total-section {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-radius: 10px;
-        }
-        .logo {
-            max-height: 40px;
-        }
-        .product-grid {
-            max-height: 70vh;
-            overflow-y: auto;
-        }
-    </style>
-</head>
-<body>
-    <div class="container-fluid">
-        <div class="row">
-            <!-- Sidebar -->
-            <nav class="col-md-2 d-md-block sidebar collapse">
-                <div class="position-sticky pt-3">
-                    <div class="text-center mb-4">
-                        <img src="logo.png" alt="Torres Farm Hotel" class="logo mb-2">
-                        <h6 class="text-white">POS Cashier</h6>
-                    </div>
-                    
-                    <ul class="nav flex-column">
-                        <li class="nav-item">
-                            <a class="nav-link" href="dashboard.php">
-                                <i class="fas fa-tachometer-alt me-2"></i>
-                                Dashboard
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link active" href="sales.php">
-                                <i class="fas fa-cash-register me-2"></i>
-                                Point of Sale
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="transactions.php">
-                                <i class="fas fa-receipt me-2"></i>
-                                Transactions
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" href="../logout.php">
-                                <i class="fas fa-sign-out-alt me-2"></i>
-                                Logout
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-            </nav>
-
-            <!-- Main content -->
-            <main class="col-md-10 ms-sm-auto px-md-4">
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-                    <h1 class="h2">Point of Sale</h1>
-                    <div class="text-muted">
-                        Cashier: <?php echo htmlspecialchars($user_name); ?> | <?php echo date('F j, Y g:i A'); ?>
-                    </div>
-                </div>
+<?php
+// Render header
+renderPosHeader("Point of Sale", "Process orders and manage transactions");
+?>
 
                 <?php if (isset($success_message)): ?>
                     <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -285,72 +202,133 @@ $categories_result = $conn->query($categories_query);
                         </div>
 
                         <!-- Products Grid -->
-                        <div class="product-grid">
-                            <div class="row" id="productsContainer">
+                        <div class="pos-product-grid" id="productsContainer">
                                 <?php while ($product = $products_result->fetch_assoc()): ?>
-                                    <div class="col-md-4 col-lg-3 mb-3 product-item" 
+                                <div class="pos-product-card product-item" 
                                          data-category="<?php echo $product['category_id']; ?>"
-                                         data-name="<?php echo strtolower($product['name']); ?>">
-                                        <div class="card product-card h-100" 
+                                     data-name="<?php echo strtolower($product['name']); ?>"
                                              onclick="addToCart(<?php echo $product['id']; ?>, '<?php echo addslashes($product['name']); ?>', <?php echo $product['price']; ?>, <?php echo $product['stock_quantity']; ?>)">
-                                            <div class="card-body text-center">
-                                                <h6 class="card-title"><?php echo htmlspecialchars($product['name']); ?></h6>
-                                                <p class="text-muted small mb-1"><?php echo htmlspecialchars($product['category_name'] ?? 'No Category'); ?></p>
-                                                <h5 class="text-primary">₱<?php echo number_format($product['price'], 2); ?></h5>
-                                                <small class="text-muted">Stock: <?php echo $product['stock_quantity']; ?></small>
-                                            </div>
-                                        </div>
+                                    <h6 class="pos-product-name"><?php echo htmlspecialchars($product['name']); ?></h6>
+                                    <p class="pos-product-category"><?php echo htmlspecialchars($product['category_name'] ?? 'No Category'); ?></p>
+                                    <h5 class="pos-product-price">₱<?php echo number_format($product['price'], 2); ?></h5>
+                                    <small class="pos-product-stock">Stock: <?php echo $product['stock_quantity']; ?></small>
                                     </div>
                                 <?php endwhile; ?>
-                            </div>
                         </div>
                     </div>
 
                     <!-- Cart Section -->
                     <div class="col-md-4">
-                        <div class="cart-section p-3">
-                            <h5 class="mb-3">Shopping Cart</h5>
+                        <div class="pos-cart-section">
+                            <div class="pos-cart-header">
+                                <h5 class="pos-card-title">
+                                    <i class="fas fa-shopping-cart me-2"></i>Shopping Cart
+                                </h5>
+                            </div>
                             
-                            <div id="cartItems" class="mb-3" style="max-height: 300px; overflow-y: auto;">
+                            <div class="pos-cart-body">
+                                <div id="cartItems" class="mb-3">
                                 <p class="text-muted text-center">Cart is empty</p>
                             </div>
 
-                            <!-- Customer Info -->
-                            <div class="mb-3">
-                                <input type="text" class="form-control mb-2" id="customerName" placeholder="Customer Name (Optional)">
-                                <input type="text" class="form-control" id="customerPhone" placeholder="Customer Phone (Optional)">
-                            </div>
+                            <!-- Booking Lookup Section -->
+            <div class="mb-3">
+                <h6 class="mb-2">Link to Booking (Optional)</h6>
+                <div class="input-group mb-2">
+                    <select class="form-select" id="searchType">
+                        <option value="room">Room Number</option>
+                        <option value="guest">Guest Name</option>
+                        <option value="booking_id">Booking ID</option>
+                    </select>
+                    <input type="text" class="form-control" id="bookingSearch" placeholder="Search bookings...">
+                    <button class="btn btn-outline-primary" type="button" onclick="searchBookings()">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+                <div id="bookingResults" class="mb-2" style="display: none;"></div>
+                <div id="selectedBooking" class="alert alert-info" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <strong id="selectedBookingInfo"></strong>
+                            <small class="d-block text-muted" id="selectedBookingDetails"></small>
+                        </div>
+                        <button type="button" class="btn-close" onclick="clearSelectedBooking()"></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer Info -->
+            <div class="mb-3">
+                <input type="text" class="form-control mb-2" id="customerName" placeholder="Customer Name (Optional)">
+                <input type="text" class="form-control" id="customerPhone" placeholder="Customer Phone (Optional)">
+            </div>
 
                             <!-- Totals -->
-                            <div class="total-section p-3 mb-3">
-                                <div class="d-flex justify-content-between mb-2">
+                            <div class="pos-totals-section">
+                                <div class="pos-total-row">
                                     <span>Subtotal:</span>
                                     <span id="subtotal">₱0.00</span>
                                 </div>
-                                <div class="d-flex justify-content-between mb-2">
+                                <div class="pos-total-row">
                                     <span>Discount:</span>
-                                    <input type="number" class="form-control form-control-sm" id="discount" value="0" min="0" step="0.01" style="width: 80px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white;">
+                                    <input type="number" class="pos-form-control" id="discount" value="0" min="0" step="0.01" style="width: 80px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: white;">
                                 </div>
-                                <div class="d-flex justify-content-between mb-2">
+                                <div class="pos-total-row">
                                     <span>Tax (12%):</span>
                                     <span id="tax">₱0.00</span>
                                 </div>
-                                <hr style="border-color: rgba(255,255,255,0.3);">
-                                <div class="d-flex justify-content-between">
+                                <div class="pos-total-row">
                                     <strong>Total:</strong>
                                     <strong id="total">₱0.00</strong>
                                 </div>
                             </div>
 
                             <!-- Payment Method -->
-                            <div class="mb-3">
+                            <div class="pos-payment-section">
+                                <div class="pos-payment-method">
                                 <label class="form-label">Payment Method</label>
-                                <select class="form-select" id="paymentMethod" required onchange="toggleRfidSection()">
+                                    <select class="pos-form-control pos-form-select" id="paymentMethod" required onchange="toggleRfidSection()">
                                     <option value="cash">Cash</option>
                                     <option value="credit_card">Credit Card</option>
                                     <option value="debit_card">Debit Card</option>
                                     <option value="rfid">RFID Card</option>
                                 </select>
+                                </div>
+                            </div>
+
+                            <!-- Quick Amount Buttons (for Cash payments) -->
+                            <div class="mb-3" id="quickAmountSection">
+                                <label class="form-label">Quick Amount (Cash)</label>
+                                <div class="pos-quick-amounts">
+                                    <button type="button" class="pos-quick-amount-btn" onclick="setQuickAmount(100)">₱100</button>
+                                    <button type="button" class="pos-quick-amount-btn" onclick="setQuickAmount(200)">₱200</button>
+                                    <button type="button" class="pos-quick-amount-btn" onclick="setQuickAmount(300)">₱300</button>
+                                    <button type="button" class="pos-quick-amount-btn" onclick="setQuickAmount(500)">₱500</button>
+                                    <button type="button" class="pos-quick-amount-btn" onclick="setQuickAmount(1000)">₱1,000</button>
+                                    <button type="button" class="pos-quick-amount-btn" onclick="setQuickAmount(1500)">₱1,500</button>
+                                    <button type="button" class="pos-quick-amount-btn" onclick="setQuickAmount(2000)">₱2,000</button>
+                                    <button type="button" class="pos-quick-amount-btn" onclick="setQuickAmount(5000)">₱5,000</button>
+                                    <button type="button" class="pos-quick-amount-btn" onclick="setQuickAmount('exact')">
+                                        <i class="fas fa-equals me-1"></i>Exact
+                                        </button>
+                                    <button type="button" class="pos-quick-amount-btn" onclick="setQuickAmount('round')">
+                                            <i class="fas fa-arrow-up me-1"></i>Round Up
+                                        </button>
+                                </div>
+                            </div>
+
+                            <!-- Cash Amount Section -->
+                            <div class="mb-3" id="cashAmountSection">
+                                <label class="form-label">Cash Amount Received</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">₱</span>
+                                    <input type="number" class="form-control" id="cashAmount" placeholder="0.00" step="0.01" min="0">
+                                </div>
+                                <div id="changeAmount" class="mt-2" style="display: none;">
+                                    <div class="alert alert-info">
+                                        <strong>Change Due: ₱<span id="changeValue">0.00</span></strong>
+                                    </div>
+                                </div>
                             </div>
 
                             <!-- RFID Card Section -->
@@ -377,11 +355,11 @@ $categories_result = $conn->query($categories_query);
 
                             <!-- Action Buttons -->
                             <div class="d-grid gap-2">
-                                <button class="btn btn-success btn-lg" onclick="processSale()" id="processSaleBtn" disabled>
+                                <button class="pos-btn pos-btn-success btn-lg" onclick="processSale()" id="processSaleBtn" disabled>
                                     <i class="fas fa-credit-card me-2"></i>
                                     Process Sale
                                 </button>
-                                <button class="btn btn-outline-secondary" onclick="clearCart()">
+                                <button class="pos-btn pos-btn-secondary" onclick="clearCart()">
                                     <i class="fas fa-trash me-2"></i>
                                     Clear Cart
                                 </button>
@@ -389,7 +367,7 @@ $categories_result = $conn->query($categories_query);
                         </div>
                     </div>
                 </div>
-            </main>
+                </div>
         </div>
     </div>
 
@@ -405,9 +383,10 @@ $categories_result = $conn->query($categories_query);
         <input type="hidden" name="final_amount" id="formFinalAmount">
         <input type="hidden" name="cart_items" id="formCartItems">
         <input type="hidden" name="rfid_card_number" id="formRfidCardNumber">
+        <input type="hidden" name="cash_amount" id="formCashAmount">
+        <input type="hidden" name="booking_id" id="formBookingId">
     </form>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
         let cart = [];
 
@@ -585,15 +564,69 @@ $categories_result = $conn->query($categories_query);
         function toggleRfidSection() {
             const paymentMethod = document.getElementById('paymentMethod').value;
             const rfidSection = document.getElementById('rfidSection');
+            const cashAmountSection = document.getElementById('cashAmountSection');
+            const quickAmountSection = document.getElementById('quickAmountSection');
             
             if (paymentMethod === 'rfid') {
                 rfidSection.style.display = 'block';
-            } else {
+                cashAmountSection.style.display = 'none';
+                quickAmountSection.style.display = 'none';
+            } else if (paymentMethod === 'cash') {
                 rfidSection.style.display = 'none';
+                cashAmountSection.style.display = 'block';
+                quickAmountSection.style.display = 'block';
                 // Reset RFID fields
                 document.getElementById('rfidCardNumber').value = '';
                 document.getElementById('rfidCardInfo').style.display = 'none';
                 document.getElementById('rfidError').style.display = 'none';
+            } else {
+                rfidSection.style.display = 'none';
+                cashAmountSection.style.display = 'none';
+                quickAmountSection.style.display = 'none';
+                // Reset RFID fields
+                document.getElementById('rfidCardNumber').value = '';
+                document.getElementById('rfidCardInfo').style.display = 'none';
+                document.getElementById('rfidError').style.display = 'none';
+            }
+        }
+        
+        // Quick amount functions
+        function setQuickAmount(amount) {
+            const cashAmountInput = document.getElementById('cashAmount');
+            const total = parseFloat(document.getElementById('total').textContent.replace('₱', '').replace(',', ''));
+            
+            if (amount === 'exact') {
+                cashAmountInput.value = total.toFixed(2);
+            } else if (amount === 'round') {
+                cashAmountInput.value = Math.ceil(total).toFixed(2);
+            } else {
+                cashAmountInput.value = amount.toFixed(2);
+            }
+            
+            // Trigger change calculation
+            calculateChange();
+        }
+        
+        function calculateChange() {
+            const cashAmount = parseFloat(document.getElementById('cashAmount').value) || 0;
+            const total = parseFloat(document.getElementById('total').textContent.replace('₱', '').replace(',', ''));
+            const change = cashAmount - total;
+            const changeAmountDiv = document.getElementById('changeAmount');
+            const changeValueSpan = document.getElementById('changeValue');
+            
+            if (cashAmount > 0) {
+                changeAmountDiv.style.display = 'block';
+                changeValueSpan.textContent = change.toFixed(2);
+                
+                if (change < 0) {
+                    changeValueSpan.parentElement.className = 'alert alert-danger';
+                    changeValueSpan.textContent = 'Insufficient amount! Need ₱' + Math.abs(change).toFixed(2) + ' more';
+                } else {
+                    changeValueSpan.parentElement.className = 'alert alert-info';
+                    changeValueSpan.textContent = change.toFixed(2);
+                }
+            } else {
+                changeAmountDiv.style.display = 'none';
             }
         }
         
@@ -655,6 +688,10 @@ $categories_result = $conn->query($categories_query);
                     verifyRfidCard();
                 }
             });
+            
+            // Add event listener for cash amount input
+            document.getElementById('cashAmount').addEventListener('input', calculateChange);
+            document.getElementById('cashAmount').addEventListener('keyup', calculateChange);
             
             // Start real-time synchronization
             startRfidSync();
@@ -751,6 +788,173 @@ $categories_result = $conn->query($categories_query);
             }, 3000);
         }
 
+        // Booking lookup functionality
+        let selectedBookingId = null;
+
+        function searchBookings() {
+            const searchTerm = document.getElementById('bookingSearch').value.trim();
+            const searchType = document.getElementById('searchType').value;
+            
+            if (!searchTerm) {
+                alert('Please enter a search term');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('action', 'search_bookings');
+            formData.append('search_term', searchTerm);
+            formData.append('search_type', searchType);
+            
+            fetch('booking_lookup.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displayBookingResults(data.bookings);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while searching bookings');
+            });
+        }
+
+        function displayBookingResults(bookings) {
+            const resultsDiv = document.getElementById('bookingResults');
+            
+            if (bookings.length === 0) {
+                resultsDiv.innerHTML = '<div class="alert alert-warning">No bookings found</div>';
+                resultsDiv.style.display = 'block';
+                return;
+            }
+            
+            let html = '<div class="list-group" style="max-height: 200px; overflow-y: auto;">';
+            
+            bookings.forEach(booking => {
+                const statusBadge = booking.status === 'checked_in' ? 'success' : 'primary';
+                html += `
+                    <a href="#" class="list-group-item list-group-item-action" onclick="selectBooking(${booking.id})">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">${booking.guest_name} - Room ${booking.room_number}</h6>
+                            <small><span class="badge bg-${statusBadge}">${booking.status}</span></small>
+                        </div>
+                        <p class="mb-1">Check-in: ${booking.check_in_date} | Check-out: ${booking.check_out_date}</p>
+                        <small>Adults: ${booking.adults}, Children: ${booking.children}</small>
+                    </a>
+                `;
+            });
+            
+            html += '</div>';
+            resultsDiv.innerHTML = html;
+            resultsDiv.style.display = 'block';
+        }
+
+        function selectBooking(bookingId) {
+            const formData = new FormData();
+            formData.append('action', 'get_booking_details');
+            formData.append('booking_id', bookingId);
+            
+            fetch('booking_lookup.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const booking = data.booking;
+                    selectedBookingId = booking.id;
+                    
+                    // Update selected booking display
+                    document.getElementById('selectedBookingInfo').textContent = 
+                        `${booking.guest_name} - Room ${booking.room_number}`;
+                    document.getElementById('selectedBookingDetails').textContent = 
+                        `${booking.check_in_date} to ${booking.check_out_date} | ${booking.nights} nights | ₱${parseFloat(booking.total_amount).toFixed(2)}`;
+                    
+                    // Auto-fill customer info
+                    document.getElementById('customerName').value = booking.guest_name;
+                    document.getElementById('customerPhone').value = booking.guest_phone || '';
+                    
+                    // Show selected booking and hide results
+                    document.getElementById('selectedBooking').style.display = 'block';
+                    document.getElementById('bookingResults').style.display = 'none';
+                    document.getElementById('bookingSearch').value = '';
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while getting booking details');
+            });
+        }
+
+        function clearSelectedBooking() {
+            selectedBookingId = null;
+            document.getElementById('selectedBooking').style.display = 'none';
+            document.getElementById('customerName').value = '';
+            document.getElementById('customerPhone').value = '';
+        }
+
+        // Update processSale function to include booking_id
+        function processSale() {
+            if (cart.length === 0) {
+                alert('Cart is empty!');
+                return;
+            }
+            
+            const paymentMethod = document.getElementById('paymentMethod').value;
+            const customerName = document.getElementById('customerName').value;
+            const customerPhone = document.getElementById('customerPhone').value;
+            const discount = parseFloat(document.getElementById('discount').value) || 0;
+            
+            // Payment validation
+            if (paymentMethod === 'rfid') {
+                const rfidCardNumber = document.getElementById('rfidCardNumber').value.trim();
+                if (!rfidCardNumber) {
+                    alert('Please enter RFID card number');
+                    return;
+                }
+                document.getElementById('formRfidCardNumber').value = rfidCardNumber;
+            } else if (paymentMethod === 'cash') {
+                const cashAmount = parseFloat(document.getElementById('cashAmount').value) || 0;
+                const total = parseFloat(document.getElementById('total').textContent.replace('₱', '').replace(',', ''));
+                
+                if (cashAmount <= 0) {
+                    alert('Please enter cash amount received');
+                    return;
+                }
+                
+                if (cashAmount < total) {
+                    alert('Insufficient cash amount! Please enter at least ₱' + total.toFixed(2));
+                    return;
+                }
+            }
+            
+            // Calculate totals
+            const subtotal = cart.reduce((sum, item) => sum + item.total, 0);
+            const tax = subtotal * 0.12;
+            const finalAmount = subtotal + tax - discount;
+            
+            // Fill form data
+            document.getElementById('formCustomerName').value = customerName;
+            document.getElementById('formCustomerPhone').value = customerPhone;
+            document.getElementById('formPaymentMethod').value = paymentMethod;
+            document.getElementById('formSubtotal').value = subtotal.toFixed(2);
+            document.getElementById('formDiscount').value = discount.toFixed(2);
+            document.getElementById('formTax').value = tax.toFixed(2);
+            document.getElementById('formFinalAmount').value = finalAmount.toFixed(2);
+            document.getElementById('formCartItems').value = JSON.stringify(cart);
+            document.getElementById('formCashAmount').value = paymentMethod === 'cash' ? document.getElementById('cashAmount').value : '0';
+            document.getElementById('formBookingId').value = selectedBookingId || '';
+            
+            // Submit form
+            document.getElementById('saleForm').submit();
+        }
+
         // Search and filter functionality
         document.getElementById('productSearch').addEventListener('input', filterProducts);
         document.getElementById('categoryFilter').addEventListener('change', filterProducts);
@@ -776,5 +980,5 @@ $categories_result = $conn->query($categories_query);
             });
         }
     </script>
-</body>
-</html>
+
+<?php renderPosFooter(); ?>

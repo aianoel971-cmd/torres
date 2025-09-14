@@ -69,11 +69,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     // Create user if no errors
     if (empty($errors)) {
-        $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+        $plain_password = $password; // Store password as plain text
         $role = 'employee'; // Fixed role for all registered users - cannot be admin or other privileged roles
         
         $stmt = $conn->prepare("INSERT INTO users (username, password, email, role, first_name, last_name) VALUES (?, ?, ?, ?, ?, ?)");
-        $stmt->bind_param("ssssss", $username, $hashed_password, $email, $role, $first_name, $last_name);
+        $stmt->bind_param("ssssss", $username, $plain_password, $email, $role, $first_name, $last_name);
         
         if ($stmt->execute()) {
             $success = "Registration successful! You can now <a href='login.php'>log in</a> with your new account.";

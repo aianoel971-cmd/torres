@@ -2,6 +2,7 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/auth.php';
+require_once '../includes/modern_dashboard_layout.php';
 
 // Check if user is accounting
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'accounting') {
@@ -95,7 +96,7 @@ $summary = $summaryQuery->get_result()->fetch_assoc();
             <nav class="col-md-3 col-lg-2 d-md-block bg-light sidebar collapse">
                 <div class="position-sticky pt-3">
                     <div class="d-flex align-items-center px-3 mb-3">
-                        <img src="../assets/images/logo.png" alt="<?php echo APP_NAME; ?> Logo" class="me-2" style="height: 32px;">
+                        <img src="<?php echo getLogoPath(); ?>" alt="<?php echo APP_NAME; ?> Logo" class="me-2" style="height: 32px;">
                         <span class="fw-bold text-primary"><?php echo APP_NAME; ?></span>
                     </div>
                     <h6 class="sidebar-heading d-flex justify-content-between align-items-center px-3 mt-4 mb-1 text-muted">

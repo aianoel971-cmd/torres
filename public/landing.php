@@ -2,7 +2,9 @@
 // Check if we're being included from index.php or accessed directly
 if (!defined('CONFIG_LOADED')) {
     require_once '../includes/config.php';
+    require_once '../includes/functions.php';
     require_once '../includes/content_helper.php';
+    require_once '../includes/modern_dashboard_layout.php';
 }
 
 // Get content for different sections
@@ -23,6 +25,8 @@ $navigationContent = getSectionContentArray('navigation');
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <style>
@@ -646,7 +650,7 @@ $navigationContent = getSectionContentArray('navigation');
     <nav class="navbar navbar-expand-lg fixed-top">
         <div class="container">
             <a class="navbar-brand playfair" href="#">
-                <img src="<?php echo escapeContent($navigationContent['site_logo'] ?? '../assets/images/logo.png'); ?>" alt="Torres Farm" height="40" class="me-2">
+                <img src="<?php echo getLogoUrl(); ?>" alt="Torres Farm" height="40" class="me-2">
                 <?php echo escapeContent($navigationContent['site_title'] ?? 'Torres Farm Hotel & Resort'); ?>
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
@@ -702,7 +706,7 @@ $navigationContent = getSectionContentArray('navigation');
                     
                     <div class="booking-form">
                         <h3 class="playfair">Book Your Stay</h3>
-                        <form id="bookingForm" action="api/check_availability.php" method="POST">
+                        <form id="bookingForm" method="POST">
                             <div class="row">
                                 <div class="col-md-6">
                                     <label class="form-label" for="checkin">Check-in</label>
@@ -731,7 +735,7 @@ $navigationContent = getSectionContentArray('navigation');
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label" for="roomType">Room Type</label>
-                                    <select id="roomType" name="room_type" class="form-control" required>
+                                    <select id="roomType" name="roomType" class="form-control" required>
                                         <option value="">Select room type</option>
                                         <option value="all" selected>All Types</option>
                                         <option value="standard">Standard Room</option>
@@ -1130,23 +1134,30 @@ $navigationContent = getSectionContentArray('navigation');
                     const formData = new FormData(bookingForm);
                     
                     // Make API call
-                    fetch('api/check_availability.php', {
+                    fetch('../api/check_availability.php', {
                         method: 'POST',
                         body: formData
                     })
-                    .then(response => response.json())
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        }
+                        return response.json();
+                    })
                     .then(data => {
+                        console.log('API Response:', data);
                         if (data.success) {
                             // Show availability results
                             showAvailabilityResults(data.data);
                         } else {
                             // Show error message
-                            alert('Error: ' + (data.message || 'Please check your input and try again.'));
+                            const errorMsg = data.message || data.error || 'Please check your input and try again.';
+                            alert('Error: ' + errorMsg);
                         }
                     })
                     .catch(error => {
                         console.error('Booking API Error:', error);
-                        alert('Sorry, there was an error checking availability. Please try again later.');
+                        alert('Sorry, there was an error checking availability. Please try again later. Error: ' + error.message);
                     })
                     .finally(() => {
                         // Reset loading state
@@ -1206,45 +1217,95 @@ $navigationContent = getSectionContentArray('navigation');
                 heroSection.style.transform = `translateY(${parallax}px)`;
             }
             
-            // Function to display availability results
-            function showAvailabilityResults(data) {
-                const resultsHtml = `
-                    <div class="alert alert-success mt-3" role="alert">
-                        <h5 class="alert-heading">Available Rooms Found!</h5>
-                        <p><strong>Check-in:</strong> ${data.checkin} | <strong>Check-out:</strong> ${data.checkout}</p>
-                        <p><strong>Guests:</strong> ${data.guests} | <strong>Nights:</strong> ${data.nights}</p>
-                        <hr>
-                        ${data.available_rooms.length > 0 ? 
-                            data.available_rooms.map(room => `
-                                <div class="border rounded p-3 mb-2 bg-light">
-                                    <h6 class="mb-1">${room.name}</h6>
-                                    <p class="mb-1">Max Guests: ${room.max_guests} | Available: ${room.available_count} rooms</p>
-                                    <p class="mb-0"><strong>₱${room.price_per_night.toLocaleString()}/night | Total: ₱${room.total_price.toLocaleString()}</strong></p>
-                                </div>
-                            `).join('') 
-                            : '<p>No rooms available for your selected dates and guest count.</p>'
-                        }
-                        <small class="text-muted">To proceed with booking, please contact us or visit our reservations page.</small>
-                    </div>
-                `;
-                
-                // Insert results after the form
-                const form = document.getElementById('bookingForm');
-                const existingResults = document.getElementById('availabilityResults');
-                
-                if (existingResults) {
-                    existingResults.remove();
-                }
-                
-                const resultsDiv = document.createElement('div');
-                resultsDiv.id = 'availabilityResults';
-                resultsDiv.innerHTML = resultsHtml;
-                form.parentNode.insertBefore(resultsDiv, form.nextSibling);
-                
-                // Scroll to results
-                resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            }
         });
+        
+        // Function to display availability results (global scope)
+        function showAvailabilityResults(data) {
+            // Validate data
+            if (!data) {
+                console.error('No data provided to showAvailabilityResults');
+                return;
+            }
+            
+            const resultsHtml = `
+                <div class="modal fade" id="availabilityModal" tabindex="-1" aria-labelledby="availabilityModalLabel" aria-hidden="true">
+                    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title" id="availabilityModalLabel">
+                                    <i class="fas fa-check-circle me-2"></i>Available Rooms Found!
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <strong>Check-in:</strong> ${data.checkin}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Check-out:</strong> ${data.checkout}
+                                    </div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <strong>Guests:</strong> ${data.guests}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Nights:</strong> ${data.nights}
+                                    </div>
+                                </div>
+                                <hr>
+                                ${data.available_rooms.length > 0 ? 
+                                    data.available_rooms.map(room => `
+                                        <div class="card mb-3 border-0 shadow-sm">
+                                            <div class="card-body">
+                                                <div class="row align-items-center">
+                                                    <div class="col-md-8">
+                                                        <h6 class="card-title mb-2 text-primary">${room.name}</h6>
+                                                        <p class="card-text mb-1">
+                                                            <i class="fas fa-users me-1"></i>Max Guests: ${room.max_guests} | 
+                                                            <i class="fas fa-bed me-1"></i>Available: ${room.available_count} rooms
+                                                        </p>
+                                                    </div>
+                                                    <div class="col-md-4 text-end">
+                                                        <div class="h5 text-success mb-1">₱${room.price_per_night.toLocaleString()}/night</div>
+                                                        <div class="h6 text-muted">Total: ₱${room.total_price.toLocaleString()}</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `).join('') 
+                                    : '<div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-2"></i>No rooms available for your selected dates and guest count.</div>'
+                                }
+                                <div class="alert alert-info mt-3">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <small>To proceed with booking, please contact us or visit our reservations page.</small>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                <button type="button" class="btn btn-primary" onclick="window.location.href='#contact'">
+                                    <i class="fas fa-phone me-1"></i>Contact Us
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal if any
+            const existingModal = document.getElementById('availabilityModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            // Add modal to body
+            document.body.insertAdjacentHTML('beforeend', resultsHtml);
+            
+            // Show the modal
+            const modal = new bootstrap.Modal(document.getElementById('availabilityModal'));
+            modal.show();
+        }
 
         // Initialize animations when page loads
         document.addEventListener('DOMContentLoaded', function() {

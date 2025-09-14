@@ -1,16 +1,13 @@
 <?php
 session_start();
 require_once '../includes/config.php';
-require_once '../includes/auth.php';
-require_once '../includes/admin_layout.php';
+require_once '../includes/modern_dashboard_layout.php';
 
 // Check if user is admin
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     header('Location: ../login.php');
     exit;
 }
-
-$pageTitle = 'QR Generator';
 $message = '';
 $error = '';
 
@@ -171,7 +168,12 @@ $qrCodes = $qrCodesQuery->get_result();
 
 ?>
 
-<?php renderAdminHeader($pageTitle); ?>
+<?php 
+// Only render header if not in tabbed interface
+if (!defined('ADMIN_TABBED_INTERFACE')) {
+    renderModernDashboardHeader('QR Code Generator', 'Generate and manage QR codes for various purposes', 'qr', 'admin');
+}
+?>
 
 <style>
     .qr-preview {
@@ -181,6 +183,7 @@ $qrCodes = $qrCodesQuery->get_result();
         align-items: center;
         justify-content: center;
         background-color: #f8f9fa;
+        border-radius: 10px;
     }
     .qr-code-display {
         max-width: 200px;
@@ -188,16 +191,17 @@ $qrCodes = $qrCodesQuery->get_result();
     }
 </style>
 
-<?php renderAdminPageHeader($pageTitle); ?>
-
 <!-- QR Generator Content Section -->
-<div class="container-fluid p-4">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h1>QR Code Generator</h1>
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#generateQRModal">
-                    <i class="bi bi-plus-circle"></i> Generate New QR
-                </button>
-            </div>
+<div class="modern-card slide-up">
+    <div class="modern-card-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">QR Code Generator</h5>
+            <button type="button" class="btn-modern primary" data-bs-toggle="modal" data-bs-target="#generateQRModal">
+                <i class="bi bi-plus-circle me-2"></i>Generate New QR
+            </button>
+        </div>
+    </div>
+    <div class="modern-card-body">
 
             <?php if ($message): ?>
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -213,14 +217,9 @@ $qrCodes = $qrCodesQuery->get_result();
                 </div>
             <?php endif; ?>
 
-            <!-- QR Codes List -->
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="mb-0">Generated QR Codes</h5>
-                </div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-striped">
+        <!-- QR Codes List -->
+        <div class="table-responsive">
+            <table class="modern-table">
                             <thead>
                                 <tr>
                                     <th>ID</th>
@@ -248,7 +247,7 @@ $qrCodes = $qrCodesQuery->get_result();
                                         ?>
                                         <td><?php echo $qr['id']; ?></td>
                                         <td>
-                                            <span class="badge bg-<?php echo $qr_type === 'promotion' ? 'success' : ($qr_type === 'contact' ? 'info' : 'secondary'); ?>">
+                                            <span class="badge-modern <?php echo $qr_type === 'promotion' ? 'success' : ($qr_type === 'contact' ? 'info' : 'secondary'); ?>">
                                                 <?php echo ucfirst($qr_type); ?>
                                             </span>
                                         </td>
@@ -256,7 +255,7 @@ $qrCodes = $qrCodesQuery->get_result();
                                         <td><?php echo htmlspecialchars(substr($qr_content, 0, 50)) . (strlen($qr_content) > 50 ? '...' : ''); ?></td>
                                         <td>
                                             <?php if ($discount_percentage > 0): ?>
-                                                <span class="badge bg-warning"><?php echo $discount_percentage; ?>% OFF</span>
+                                                <span class="badge-modern warning"><?php echo $discount_percentage; ?>% OFF</span>
                                             <?php else: ?>
                                                 -
                                             <?php endif; ?>
@@ -281,22 +280,20 @@ $qrCodes = $qrCodesQuery->get_result();
                                         <td><?php echo htmlspecialchars($qr['first_name'] . ' ' . $qr['last_name']); ?></td>
                                         <td><?php echo date('M d, Y H:i', strtotime($qr['created_at'])); ?></td>
                                         <td>
-                                            <button class="btn btn-sm btn-outline-primary" onclick="viewQR(<?php echo $qr['id']; ?>)">
-                                                <i class="bi bi-eye"></i> View
+                                            <button class="btn-modern outline primary btn-sm" onclick="viewQR(<?php echo $qr['id']; ?>)">
+                                                <i class="bi bi-eye me-1"></i>View
                                             </button>
-                                            <button class="btn btn-sm btn-outline-danger" onclick="deleteQR(<?php echo $qr['id']; ?>)">
-                                                <i class="bi bi-trash"></i>
+                                            <button class="btn-modern outline danger btn-sm" onclick="deleteQR(<?php echo $qr['id']; ?>)">
+                                                <i class="bi bi-trash me-1"></i>Delete
                                             </button>
                                         </td>
                                     </tr>
                                 <?php endwhile; ?>
                             </tbody>
                         </table>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
+</div>
 
     <!-- Generate QR Modal -->
     <div class="modal fade" id="generateQRModal" tabindex="-1">
@@ -356,9 +353,9 @@ $qrCodes = $qrCodesQuery->get_result();
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-qr-code"></i> Generate QR Code
+                        <button type="button" class="btn-modern outline" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn-modern primary">
+                            <i class="bi bi-qr-code me-2"></i>Generate QR Code
                         </button>
                     </div>
                 </form>
@@ -378,14 +375,13 @@ $qrCodes = $qrCodesQuery->get_result();
                     <!-- QR code details will be loaded here -->
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-primary" onclick="downloadQR()">Download QR</button>
+                    <button type="button" class="btn-modern outline" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn-modern primary" onclick="downloadQR()">Download QR</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
     <script>
         // Show/hide discount field based on QR type
@@ -561,4 +557,9 @@ $qrCodes = $qrCodesQuery->get_result();
         }
     </script>
 
-<?php renderAdminFooter(); ?>
+<?php 
+// Only render footer if not in tabbed interface
+if (!defined('ADMIN_TABBED_INTERFACE')) {
+    renderModernDashboardFooter();
+}
+?>

@@ -9,8 +9,7 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     exit;
 }
 
-$pageTitle = 'Room Management';
-require_once '../includes/admin_layout.php';
+require_once '../includes/modern_dashboard_layout.php';
 
 // Handle form submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -83,13 +82,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $rooms = $conn->query("SELECT * FROM rooms ORDER BY room_number");
 
 ?>
-<?php renderAdminHeader($pageTitle, 'rooms'); ?>
-    <style>
-        .status-badge {
-            font-size: 0.8em;
-        }
-    </style>
-<?php renderAdminPageHeader('Room Management', 'Manage hotel rooms and their availability'); ?>
+<?php 
+// Only render header if not in tabbed interface
+if (!defined('ADMIN_TABBED_INTERFACE')) {
+    renderModernDashboardHeader('Room Management', 'Manage hotel rooms and their availability', 'rooms', 'admin');
+}
+?>
 
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <div></div>
@@ -105,10 +103,13 @@ $rooms = $conn->query("SELECT * FROM rooms ORDER BY room_number");
                 <div class="alert alert-danger"><?php echo $error; ?></div>
             <?php endif; ?>
 
-            <div class="card">
-                <div class="card-body">
+            <div class="modern-card slide-up">
+                <div class="modern-card-header">
+                    <h5 class="mb-0">Room Management</h5>
+                </div>
+                <div class="modern-card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-striped">
+                        <table class="modern-table">
                             <thead>
                                 <tr>
                                     <th>Room Number</th>
@@ -130,18 +131,18 @@ $rooms = $conn->query("SELECT * FROM rooms ORDER BY room_number");
                                             <?php
                                             $statusClass = '';
                                             switch($room['status']) {
-                                                case 'available': $statusClass = 'bg-success'; break;
-                                                case 'occupied': $statusClass = 'bg-danger'; break;
-                                                case 'maintenance': $statusClass = 'bg-warning'; break;
-                                                default: $statusClass = 'bg-secondary';
+                                                case 'available': $statusClass = 'success'; break;
+                                                case 'occupied': $statusClass = 'danger'; break;
+                                                case 'maintenance': $statusClass = 'warning'; break;
+                                                default: $statusClass = 'info';
                                             }
                                             ?>
-                                            <span class="badge <?php echo $statusClass; ?> status-badge">
+                                            <span class="badge-modern <?php echo $statusClass; ?>">
                                                 <?php echo ucfirst($room['status']); ?>
                                             </span>
                                         </td>
                                         <td>
-                                            <button class="btn btn-sm btn-outline-primary edit-room-btn" 
+                                            <button class="btn-modern outline btn-sm edit-room-btn me-1" 
                                                     data-room-id="<?php echo $room['id']; ?>"
                                                     data-room-number="<?php echo htmlspecialchars($room['room_number']); ?>"
                                                     data-room-type="<?php echo $room['room_type']; ?>"
@@ -151,7 +152,7 @@ $rooms = $conn->query("SELECT * FROM rooms ORDER BY room_number");
                                                     data-status="<?php echo $room['status']; ?>">
                                                 <i class="bi bi-pencil"></i> Edit
                                             </button>
-                                            <button class="btn btn-sm btn-outline-danger delete-room-btn" 
+                                            <button class="btn-modern danger btn-sm delete-room-btn" 
                                                     data-room-id="<?php echo $room['id']; ?>"
                                                     data-room-number="<?php echo htmlspecialchars($room['room_number']); ?>">
                                                 <i class="bi bi-trash"></i> Delete
@@ -328,4 +329,9 @@ $rooms = $conn->query("SELECT * FROM rooms ORDER BY room_number");
         });
     </script>
 
-<?php renderAdminFooter(); ?>
+<?php 
+// Only render footer if not in tabbed interface
+if (!defined('ADMIN_TABBED_INTERFACE')) {
+    renderModernDashboardFooter();
+}
+?>

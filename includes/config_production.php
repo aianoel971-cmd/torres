@@ -3,16 +3,16 @@
 // Mark config as loaded
 define('CONFIG_LOADED', true);
 
-// Database configuration for production
-// IMPORTANT: Update these values with your hosting provider's database credentials
-define('DB_HOST', 'your_host_here');        // Usually provided by hosting provider
-define('DB_USER', 'your_username_here');    // Database username from hosting provider
-define('DB_PASS', 'your_password_here');    // Database password from hosting provider
-define('DB_NAME', 'your_database_name');    // Database name from hosting provider
+// Database configuration for production hosting
+define('DB_HOST', 'localhost');
+define('DB_USER', 'u870495195_torres');
+define('DB_PASS', 'SsSVeM+z0');
+define('DB_NAME', 'u870495195_torres');
 
 // Application settings
 define('APP_NAME', 'Torres Hotel Management System');
 define('APP_THEME_COLOR', '#D4AF37'); // Gold color
+define('APP_LOGO_PATH', 'assets/images/logo.png'); // Default logo path
 
 // Error reporting for production (disable detailed errors)
 ini_set('display_errors', 0);

@@ -2,6 +2,8 @@
 session_start();
 require_once '../includes/auth.php';
 require_once '../includes/config.php';
+require_once '../includes/functions.php';
+require_once 'includes/pos_header.php';
 
 // Check if user is logged in and has cashier role
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'pos_cashier') {
@@ -114,7 +116,7 @@ $summary = $stmt->get_result()->fetch_assoc();
             <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
                 <div class="position-sticky pt-3">
                     <div class="text-center mb-4">
-                        <img src="logo.png" alt="Torres Farm Hotel" class="logo mb-2">
+                        <img src="<?php echo getLogoUrl(); ?>" alt="Torres Farm Hotel" class="logo mb-2">
                         <h6 class="text-white">POS Cashier</h6>
                     </div>
                     
@@ -505,5 +507,5 @@ $summary = $stmt->get_result()->fetch_assoc();
             printWindow.print();
         }
     </script>
-</body>
-</html>
+
+<?php renderPosFooter(); ?>

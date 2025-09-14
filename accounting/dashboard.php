@@ -2,6 +2,7 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/auth.php';
+require_once '../includes/modern_dashboard_layout.php';
 
 // Check if user is accounting
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'accounting') {
@@ -55,423 +56,79 @@ $recentTransactionsQuery = $conn->prepare("
 $recentTransactionsQuery->execute();
 $recentTransactions = $recentTransactionsQuery->get_result();
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $pageTitle; ?> | <?php echo APP_NAME; ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    <style>
-        :root {
-            --primary: #2563eb;
-            --gold: #f59e0b;
-            --success: #10b981;
-            --danger: #ef4444;
-            --warning: #f59e0b;
-            --info: #06b6d4;
-            --light: #f8fafc;
-            --dark: #1e293b;
-        }
-        
-        body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            min-height: 100vh;
-        }
-        
-        .sidebar {
-            height: 100vh;
-            background: linear-gradient(180deg, #1e293b 0%, #334155 100%);
-            border: none;
-            position: fixed;
-            width: 280px;
-            box-shadow: 4px 0 20px rgba(0,0,0,0.1);
-        }
-        
-        .sidebar .nav-link {
-            color: #cbd5e1;
-            border-radius: 12px;
-            margin: 4px 8px;
-            padding: 12px 16px;
-            transition: all 0.3s ease;
-            font-weight: 500;
-        }
-        
-        .sidebar .nav-link:hover {
-            background: rgba(59, 130, 246, 0.1);
-            color: #60a5fa;
-            transform: translateX(4px);
-        }
-        
-        .sidebar .nav-link.active {
-            background: linear-gradient(135deg, var(--primary) 0%, #3b82f6 100%);
-            color: white;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-        }
-        
-        .main-content {
-            margin-left: 280px;
-            padding: 30px;
-            min-height: 100vh;
-        }
-        
-        .dashboard-header {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
-            padding: 25px 30px;
-            margin-bottom: 30px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-            border: 1px solid rgba(255,255,255,0.2);
-        }
-        
-        /* Financial Cards */
-        .financial-card {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 20px;
-            padding: 25px;
-            margin-bottom: 20px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .financial-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 4px;
-            background: linear-gradient(90deg, var(--primary), var(--info));
-        }
-        
-        .financial-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 12px 40px rgba(0,0,0,0.15);
-        }
-        
-        .revenue-card {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            color: white;
-        }
-        
-        .expense-card {
-            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-            color: white;
-        }
-        
-        .profit-card {
-            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-            color: white;
-        }
-        
-        .pending-card {
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-            color: white;
-        }
-        
-        .metric-value {
-            font-size: 2.5rem;
-            font-weight: 700;
-            margin-bottom: 8px;
-        }
-        
-        .metric-label {
-            font-size: 0.95rem;
-            font-weight: 500;
-            opacity: 0.9;
-        }
-        
-        /* Transaction Cards */
-        .transaction-card {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 20px;
-            padding: 25px;
-            margin-bottom: 20px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-        }
-        
-        .transaction-item {
-            padding: 15px 0;
-            border-bottom: 1px solid rgba(0,0,0,0.05);
-            transition: all 0.2s ease;
-        }
-        
-        .transaction-item:hover {
-            background: rgba(59, 130, 246, 0.02);
-            border-radius: 8px;
-            padding-left: 10px;
-            padding-right: 10px;
-        }
-        
-        .transaction-item:last-child {
-            border-bottom: none;
-        }
-        
-        /* Chart Cards */
-        .chart-card {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 20px;
-            padding: 25px;
-            margin-bottom: 20px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-            min-height: 400px;
-        }
-        
-        /* Payment Status Cards */
-        .payment-status-card {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 20px;
-            padding: 25px;
-            margin-bottom: 20px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
-        }
-        
-        .payment-item {
-            padding: 12px 0;
-            border-bottom: 1px solid rgba(0,0,0,0.05);
-        }
-        
-        .payment-item:last-child {
-            border-bottom: none;
-        }
-        
-        /* Quick Actions */
-        .quick-action-btn {
-            display: flex;
-            align-items: center;
-            padding: 15px 20px;
-            background: rgba(255, 255, 255, 0.9);
-            border: 1px solid rgba(255,255,255,0.2);
-            border-radius: 12px;
-            text-decoration: none;
-            color: var(--dark);
-            margin-bottom: 10px;
-            transition: all 0.3s ease;
-        }
-        
-        .quick-action-btn:hover {
-            background: var(--primary);
-            color: white;
-            transform: translateX(5px);
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-        }
-        
-        .quick-action-btn i {
-            font-size: 1.2rem;
-            margin-right: 12px;
-            width: 24px;
-        }
-        
-        /* Avatar styles */
-        .avatar-sm {
-            width: 32px;
-            height: 32px;
-            font-size: 0.875rem;
-        }
-        
-        /* Tables */
-        .table {
-            background: transparent;
-        }
-        
-        .table th {
-            border: none;
-            font-weight: 600;
-            color: var(--dark);
-            background: rgba(248, 250, 252, 0.8);
-            padding: 15px;
-        }
-        
-        .table td {
-            border: none;
-            padding: 15px;
-            vertical-align: middle;
-        }
-        
-        .table tbody tr {
-            border-bottom: 1px solid rgba(0,0,0,0.05);
-        }
-        
-        .table tbody tr:hover {
-            background: rgba(59, 130, 246, 0.02);
-        }
-        
-        /* Badges */
-        .badge {
-            padding: 6px 12px;
-            border-radius: 20px;
-            font-weight: 500;
-        }
-        
-        /* Progress bars */
-        .progress {
-            height: 8px;
-            border-radius: 10px;
-            background: rgba(0,0,0,0.1);
-        }
-        
-        .progress-bar {
-            border-radius: 10px;
-        }
-        
-        /* Responsive */
-        @media (max-width: 768px) {
-            .sidebar {
-                transform: translateX(-100%);
-            }
-            .main-content {
-                margin-left: 0;
-            }
-        }
-    </style>
-</head>
+<?php renderModernDashboardHeader($pageTitle, 'Monitor revenue, track expenses & manage financial operations'); ?>
 <body>
-    <!-- Sidebar -->
-    <div class="sidebar p-3">
-        <div class="d-flex align-items-center mb-3">
-            <img src="../assets/images/logo.png" alt="<?php echo APP_NAME; ?> Logo" class="me-2" style="height: 40px;">
-            <span class="fs-4 text-primary fw-bold"><?php echo APP_NAME; ?></span>
-        </div>
-        <hr>
-        <ul class="nav nav-pills flex-column">
-            <li class="nav-item">
-                <a class="nav-link active" href="dashboard.php">
-                    <i class="bi bi-speedometer2 me-2"></i> Dashboard
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="invoices.php">
-                    <i class="bi bi-receipt me-2"></i> Invoices
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="payments.php">
-                    <i class="bi bi-credit-card me-2"></i> Payments
-                </a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" href="reports.php">
-                    <i class="bi bi-graph-up me-2"></i> Financial Reports
-                </a>
-            </li>
-        </ul>
-        <hr>
-        <div class="dropdown">
-            <a href="#" class="d-flex align-items-center text-decoration-none dropdown-toggle" data-bs-toggle="dropdown">
-                <i class="bi bi-person-circle me-2"></i>
-                <strong><?php echo $_SESSION['first_name']; ?></strong>
-            </a>
-            <ul class="dropdown-menu">
-                <li><a class="dropdown-item" href="../logout.php">Logout</a></li>
-            </ul>
-        </div>
-    </div>
-
-    <!-- Main Content -->
+<div class="dashboard-wrapper">
     <div class="main-content">
-        <div class="container-fluid">
-            <div class="dashboard-header">
-                <div class="row align-items-center">
-                    <div class="col-md-8">
-                        <h1 class="h2 mb-2 text-dark fw-bold">Financial Management Dashboard</h1>
-                        <p class="text-muted mb-0">Monitor revenue, track expenses, and manage financial operations</p>
-                    </div>
-                    <div class="col-md-4 text-end">
-                        <div class="d-flex flex-column align-items-end">
-                            <span class="text-muted small">Welcome back, <?php echo $_SESSION['first_name'] . ' ' . $_SESSION['last_name']; ?>!</span>
-                            <span class="text-dark fw-semibold"><?php echo date('F j, Y'); ?></span>
-                            <span class="text-primary small" id="current-time"><?php echo date('g:i A'); ?></span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <?php renderDashboardHeader('Financial Management Center', 'Monitor revenue, track expenses & manage financial operations', 'fas fa-chart-line'); ?>
 
-        <!-- Financial Overview Cards -->
+        <!-- Enhanced Financial Overview Cards -->
         <div class="row mb-4">
             <div class="col-lg-3 col-md-6 mb-3">
-                <div class="financial-card revenue-card">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <div class="metric-value">$<?php echo number_format($monthlyRevenue, 0); ?></div>
-                            <div class="metric-label">Monthly Revenue</div>
-                            <div class="mt-2">
-                                <small class="opacity-75">
-                                    <i class="bi bi-arrow-up"></i> +12.5% from last month
-                                </small>
-                            </div>
-                        </div>
-                        <div class="text-end">
-                            <i class="bi bi-currency-dollar" style="font-size: 2.5rem; opacity: 0.7;"></i>
+                <div class="stat-card emerald shadow-soft">
+                    <div class="stat-icon">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number">$<?php echo number_format($monthlyRevenue, 0); ?></div>
+                        <div class="stat-label">Monthly Revenue</div>
+                        <div class="mt-2">
+                            <small class="text-success">
+                                <i class="fas fa-arrow-up"></i> +12.5% from last month
+                            </small>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="col-lg-3 col-md-6 mb-3">
-                <div class="financial-card expense-card">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <div class="metric-value">$<?php echo number_format($monthlyRevenue * 0.65, 0); ?></div>
-                            <div class="metric-label">Monthly Expenses</div>
-                            <div class="mt-2">
-                                <small class="opacity-75">
-                                    <i class="bi bi-arrow-down"></i> -3.2% from last month
-                                </small>
-                            </div>
-                        </div>
-                        <div class="text-end">
-                            <i class="bi bi-graph-down" style="font-size: 2.5rem; opacity: 0.7;"></i>
+                <div class="stat-card danger shadow-soft">
+                    <div class="stat-icon">
+                        <i class="fas fa-chart-line-down"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number">$<?php echo number_format($monthlyRevenue * 0.65, 0); ?></div>
+                        <div class="stat-label">Monthly Expenses</div>
+                        <div class="mt-2">
+                            <small class="text-success">
+                                <i class="fas fa-arrow-down"></i> -3.2% from last month
+                            </small>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="col-lg-3 col-md-6 mb-3">
-                <div class="financial-card profit-card">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <div class="metric-value">$<?php echo number_format($monthlyRevenue * 0.35, 0); ?></div>
-                            <div class="metric-label">Net Profit</div>
-                            <div class="mt-2">
-                                <small class="opacity-75">
-                                    <i class="bi bi-arrow-up"></i> +18.7% from last month
-                                </small>
-                            </div>
-                        </div>
-                        <div class="text-end">
-                            <i class="bi bi-graph-up" style="font-size: 2.5rem; opacity: 0.7;"></i>
+                <div class="stat-card ocean shadow-soft">
+                    <div class="stat-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number">$<?php echo number_format($monthlyRevenue * 0.35, 0); ?></div>
+                        <div class="stat-label">Net Profit</div>
+                        <div class="mt-2">
+                            <small class="text-success">
+                                <i class="fas fa-arrow-up"></i> +18.7% from last month
+                            </small>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="col-lg-3 col-md-6 mb-3">
-                <div class="financial-card pending-card">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <div class="metric-value"><?php echo $pendingPayments; ?></div>
-                            <div class="metric-label">Pending Payments</div>
-                            <div class="mt-2">
-                                <small class="opacity-75">
-                                    <i class="bi bi-clock"></i> <?php echo $pendingPayments; ?> transactions
-                                </small>
-                            </div>
-                        </div>
-                        <div class="text-end">
-                            <i class="bi bi-hourglass-split" style="font-size: 2.5rem; opacity: 0.7;"></i>
+                <div class="stat-card sunset shadow-soft">
+                    <div class="stat-icon">
+                        <i class="fas fa-hourglass-half"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number"><?php echo $pendingPayments; ?></div>
+                        <div class="stat-label">Pending Payments</div>
+                        <div class="mt-2">
+                            <small class="text-warning">
+                                <i class="fas fa-clock"></i> <?php echo $pendingPayments; ?> transactions
+                            </small>
                         </div>
                     </div>
+                    <?php if($pendingPayments > 0): ?>
+                    <div class="notification-badge"><?php echo $pendingPayments; ?></div>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -479,62 +136,68 @@ $recentTransactions = $recentTransactionsQuery->get_result();
         <!-- Revenue vs Expenses Chart -->
         <div class="row mb-4">
             <div class="col-lg-8 mb-3">
-                <div class="chart-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="card-title mb-0">Revenue vs Expenses Trend</h5>
+                <div class="modern-card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0"><i class="fas fa-chart-bar"></i> Revenue vs Expenses Trend</h5>
                         <div class="btn-group btn-group-sm" role="group">
-                            <button type="button" class="btn btn-outline-primary active">7D</button>
-                            <button type="button" class="btn btn-outline-primary">30D</button>
-                            <button type="button" class="btn btn-outline-primary">90D</button>
+                            <button type="button" class="btn-modern btn-primary-modern btn-sm active">7D</button>
+                            <button type="button" class="btn-modern btn-glass btn-sm">30D</button>
+                            <button type="button" class="btn-modern btn-glass btn-sm">90D</button>
                         </div>
                     </div>
-                    <div class="chart-container" style="height: 300px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.02); border-radius: 10px;">
-                        <div class="text-center text-muted">
-                            <i class="bi bi-bar-chart" style="font-size: 3rem; opacity: 0.3;"></i>
-                            <p class="mt-2 mb-0">Chart will be rendered here</p>
-                            <small>Integration with Chart.js pending</small>
+                    <div class="card-body">
+                        <div class="chart-container" style="height: 300px; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.02); border-radius: 10px;">
+                            <div class="text-center text-muted">
+                                <i class="fas fa-chart-line" style="font-size: 3rem; opacity: 0.3;"></i>
+                                <p class="mt-2 mb-0">Chart will be rendered here</p>
+                                <small>Integration with Chart.js pending</small>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="col-lg-4 mb-3">
-                <div class="payment-status-card">
-                    <h5 class="card-title mb-3">Payment Status Overview</h5>
-                    <div class="payment-item d-flex justify-content-between align-items-center">
-                        <div>
-                            <span class="fw-semibold text-success">Completed</span>
-                            <div class="small text-muted">This month</div>
-                        </div>
-                        <div class="text-end">
-                            <div class="fw-bold text-success">$<?php echo number_format($monthlyRevenue * 0.85, 0); ?></div>
-                            <div class="small text-muted">85%</div>
-                        </div>
+                <div class="modern-card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0"><i class="fas fa-credit-card"></i> Payment Status Overview</h5>
                     </div>
-                    <div class="payment-item d-flex justify-content-between align-items-center">
-                        <div>
-                            <span class="fw-semibold text-warning">Pending</span>
-                            <div class="small text-muted">Awaiting payment</div>
+                    <div class="card-body">
+                        <div class="payment-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fw-semibold text-success">Completed</span>
+                                <div class="small text-muted">This month</div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold text-success">$<?php echo number_format($monthlyRevenue * 0.85, 0); ?></div>
+                                <div class="small text-muted">85%</div>
+                            </div>
                         </div>
-                        <div class="text-end">
-                            <div class="fw-bold text-warning">$<?php echo number_format($monthlyRevenue * 0.12, 0); ?></div>
-                            <div class="small text-muted">12%</div>
+                        <div class="payment-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fw-semibold text-warning">Pending</span>
+                                <div class="small text-muted">Awaiting payment</div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold text-warning">$<?php echo number_format($monthlyRevenue * 0.12, 0); ?></div>
+                                <div class="small text-muted">12%</div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="payment-item d-flex justify-content-between align-items-center">
-                        <div>
-                            <span class="fw-semibold text-danger">Overdue</span>
-                            <div class="small text-muted">Past due date</div>
+                        <div class="payment-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fw-semibold text-danger">Overdue</span>
+                                <div class="small text-muted">Past due date</div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold text-danger">$<?php echo number_format($monthlyRevenue * 0.03, 0); ?></div>
+                                <div class="small text-muted">3%</div>
+                            </div>
                         </div>
-                        <div class="text-end">
-                            <div class="fw-bold text-danger">$<?php echo number_format($monthlyRevenue * 0.03, 0); ?></div>
-                            <div class="small text-muted">3%</div>
-                        </div>
-                    </div>
-                    <div class="mt-3">
-                        <div class="progress" style="height: 10px;">
-                            <div class="progress-bar bg-success" style="width: 85%"></div>
-                            <div class="progress-bar bg-warning" style="width: 12%"></div>
-                            <div class="progress-bar bg-danger" style="width: 3%"></div>
+                        <div class="mt-3">
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar bg-success" style="width: 85%"></div>
+                                <div class="progress-bar bg-warning" style="width: 12%"></div>
+                                <div class="progress-bar bg-danger" style="width: 3%"></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -544,18 +207,19 @@ $recentTransactions = $recentTransactionsQuery->get_result();
         <!-- Transaction Management & POS Integration -->
         <div class="row mb-4">
             <div class="col-lg-8 mb-3">
-                <div class="transaction-card">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h5 class="card-title mb-0">Recent Transactions</h5>
+                <div class="modern-card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0"><i class="fas fa-list"></i> Recent Transactions</h5>
                         <div class="d-flex gap-2">
                             <button class="btn btn-outline-primary btn-sm">
-                                <i class="bi bi-funnel"></i> Filter
+                                <i class="fas fa-filter"></i> Filter
                             </button>
                             <button class="btn btn-outline-success btn-sm">
-                                <i class="bi bi-download"></i> Export
+                                <i class="fas fa-download"></i> Export
                             </button>
                         </div>
                     </div>
+                    <div class="card-body">
                     <?php if ($recentTransactions->num_rows > 0): ?>
                         <div class="table-responsive">
                             <table class="table table-hover">
@@ -598,30 +262,30 @@ $recentTransactions = $recentTransactionsQuery->get_result();
                                         </td>
                                         <td>
                                             <?php 
-                                            $statusClass = '';
-                                            $statusIcon = '';
-                                            switch($transaction['payment_status']) {
-                                                case 'completed':
-                                                    $statusClass = 'success';
-                                                    $statusIcon = 'check-circle';
-                                                    break;
-                                                case 'pending':
-                                                    $statusClass = 'warning';
-                                                    $statusIcon = 'clock';
-                                                    break;
-                                                case 'failed':
-                                                    $statusClass = 'danger';
-                                                    $statusIcon = 'x-circle';
-                                                    break;
-                                                default:
-                                                    $statusClass = 'secondary';
-                                                    $statusIcon = 'question-circle';
-                                            }
-                                            ?>
-                                            <span class="badge bg-<?php echo $statusClass; ?>">
-                                                <i class="bi bi-<?php echo $statusIcon; ?>"></i>
-                                                <?php echo ucfirst($transaction['payment_status']); ?>
-                                            </span>
+                            $statusClass = '';
+                            $statusIcon = '';
+                            switch($transaction['payment_status']) {
+                                case 'completed':
+                                    $statusClass = 'badge-success';
+                                    $statusIcon = 'fas fa-check-circle';
+                                    break;
+                                case 'pending':
+                                    $statusClass = 'badge-warning';
+                                    $statusIcon = 'fas fa-clock';
+                                    break;
+                                case 'failed':
+                                    $statusClass = 'badge-danger';
+                                    $statusIcon = 'fas fa-times-circle';
+                                    break;
+                                default:
+                                    $statusClass = 'badge-secondary';
+                                    $statusIcon = 'fas fa-question-circle';
+                            }
+                            ?>
+                            <span class="badge <?php echo $statusClass; ?>">
+                                <i class="<?php echo $statusIcon; ?>"></i>
+                                <?php echo ucfirst($transaction['payment_status']); ?>
+                            </span>
                                         </td>
                                         <td>
                                             <div><?php echo date('M j, Y', strtotime($transaction['transaction_date'])); ?></div>
@@ -689,13 +353,20 @@ $recentTransactions = $recentTransactionsQuery->get_result();
                             </table>
                         </div>
                     <?php else: ?>
-                        <p class="text-muted text-center py-4">No recent transactions found.</p>
+                        <div class="text-center py-4 text-muted">
+                            <i class="fas fa-inbox" style="font-size: 3rem; opacity: 0.3;"></i>
+                            <p class="mt-2 mb-0">No transactions found</p>
+                        </div>
                     <?php endif; ?>
+                    </div>
                 </div>
             </div>
             <div class="col-lg-4 mb-3">
-                <div class="transaction-card">
-                    <h5 class="card-title mb-3">POS Sales Summary</h5>
+                <div class="modern-card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0"><i class="fas fa-store"></i> POS Sales Summary</h5>
+                    </div>
+                    <div class="card-body">
                     <div class="payment-item d-flex justify-content-between align-items-center">
                         <div>
                             <span class="fw-semibold">Restaurant Sales</span>
@@ -733,7 +404,7 @@ $recentTransactions = $recentTransactionsQuery->get_result();
                     </div>
                     <div class="mt-3">
                         <a href="../pos/reports.php" class="btn btn-primary w-100">
-                            <i class="bi bi-graph-up"></i> View POS Reports
+                            <i class="fas fa-chart-line"></i> View POS Reports
                         </a>
                     </div>
                 </div>
@@ -743,118 +414,128 @@ $recentTransactions = $recentTransactionsQuery->get_result();
         <!-- Financial Tools & Quick Actions -->
         <div class="row mt-4">
             <div class="col-lg-8 mb-3">
-                <div class="transaction-card">
-                    <h5 class="card-title mb-3">Financial Tools & Quick Actions</h5>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <a href="invoices.php" class="quick-action-btn">
-                                <i class="bi bi-file-earmark-plus"></i>
-                                <div>
-                                    <div class="fw-semibold">Generate Invoice</div>
-                                    <small class="text-muted">Create new invoices for bookings</small>
-                                </div>
-                            </a>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <a href="payments.php" class="quick-action-btn">
-                                <i class="bi bi-credit-card"></i>
-                                <div>
-                                    <div class="fw-semibold">Process Payment</div>
-                                    <small class="text-muted">Handle payment transactions</small>
-                                </div>
-                            </a>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <a href="reports.php" class="quick-action-btn">
-                                <i class="bi bi-graph-up"></i>
-                                <div>
-                                    <div class="fw-semibold">Financial Reports</div>
-                                    <small class="text-muted">Access detailed financial reports</small>
-                                </div>
-                            </a>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <a href="../pos/admin/dashboard.php" class="quick-action-btn">
-                                <i class="bi bi-shop"></i>
-                                <div>
-                                    <div class="fw-semibold">POS Management</div>
-                                    <small class="text-muted">Manage POS operations</small>
-                                </div>
-                            </a>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <a href="#" class="quick-action-btn" onclick="exportFinancialData()">
-                                <i class="bi bi-download"></i>
-                                <div>
-                                    <div class="fw-semibold">Export Data</div>
-                                    <small class="text-muted">Download financial data</small>
-                                </div>
-                            </a>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <a href="#" class="quick-action-btn" onclick="reconcileAccounts()">
-                                <i class="bi bi-check2-square"></i>
-                                <div>
-                                    <div class="fw-semibold">Reconcile Accounts</div>
-                                    <small class="text-muted">Balance account records</small>
-                                </div>
-                            </a>
+                <div class="modern-card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0"><i class="fas fa-tools"></i> Financial Tools & Quick Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <a href="invoices.php" class="quick-action-btn">
+                                    <i class="fas fa-file-invoice"></i>
+                                    <div>
+                                        <div class="fw-semibold">Generate Invoice</div>
+                                        <small class="text-muted">Create new invoices for bookings</small>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <a href="payments.php" class="quick-action-btn">
+                                    <i class="fas fa-credit-card"></i>
+                                    <div>
+                                        <div class="fw-semibold">Process Payment</div>
+                                        <small class="text-muted">Handle payment transactions</small>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <a href="reports.php" class="quick-action-btn">
+                                    <i class="fas fa-chart-bar"></i>
+                                    <div>
+                                        <div class="fw-semibold">Financial Reports</div>
+                                        <small class="text-muted">Access detailed financial reports</small>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <a href="../pos/admin/dashboard.php" class="quick-action-btn">
+                                    <i class="fas fa-store"></i>
+                                    <div>
+                                        <div class="fw-semibold">POS Management</div>
+                                        <small class="text-muted">Manage POS operations</small>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <a href="#" class="quick-action-btn" onclick="exportFinancialData()">
+                                    <i class="fas fa-download"></i>
+                                    <div>
+                                        <div class="fw-semibold">Export Data</div>
+                                        <small class="text-muted">Download financial data</small>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <a href="#" class="quick-action-btn" onclick="reconcileAccounts()">
+                                    <i class="fas fa-balance-scale"></i>
+                                    <div>
+                                        <div class="fw-semibold">Reconcile Accounts</div>
+                                        <small class="text-muted">Balance account records</small>
+                                    </div>
+                                </a>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
             <div class="col-lg-4 mb-3">
-                <div class="transaction-card">
-                    <h5 class="card-title mb-3">Financial Summary</h5>
-                    <div class="payment-item d-flex justify-content-between align-items-center">
-                        <div>
-                            <span class="fw-semibold text-success">Total Collected</span>
-                            <div class="small text-muted">This month</div>
-                        </div>
-                        <div class="text-end">
-                            <div class="fw-bold text-success">$<?php echo number_format($monthlyRevenue * 0.85, 0); ?></div>
-                            <div class="small text-success">85% of revenue</div>
-                        </div>
+                <div class="modern-card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0"><i class="fas fa-calculator"></i> Financial Summary</h5>
                     </div>
-                    <div class="payment-item d-flex justify-content-between align-items-center">
-                        <div>
-                            <span class="fw-semibold text-warning">Outstanding</span>
-                            <div class="small text-muted">Pending collection</div>
+                    <div class="card-body">
+                        <div class="payment-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fw-semibold text-success">Total Collected</span>
+                                <div class="small text-muted">This month</div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold text-success">$<?php echo number_format($monthlyRevenue * 0.85, 0); ?></div>
+                                <div class="small text-success">85% of revenue</div>
+                            </div>
                         </div>
-                        <div class="text-end">
-                            <div class="fw-bold text-warning">$<?php echo number_format($monthlyRevenue * 0.15, 0); ?></div>
-                            <div class="small text-warning">15% of revenue</div>
+                        <div class="payment-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fw-semibold text-warning">Outstanding</span>
+                                <div class="small text-muted">Pending collection</div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold text-warning">$<?php echo number_format($monthlyRevenue * 0.15, 0); ?></div>
+                                <div class="small text-warning">15% of revenue</div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="payment-item d-flex justify-content-between align-items-center">
-                        <div>
-                            <span class="fw-semibold text-info">Cash Flow</span>
-                            <div class="small text-muted">Net movement</div>
+                        <div class="payment-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="fw-semibold text-info">Cash Flow</span>
+                                <div class="small text-muted">Net movement</div>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold text-info">$<?php echo number_format($monthlyRevenue * 0.25, 0); ?></div>
+                                <div class="small text-info">Positive trend</div>
+                            </div>
                         </div>
-                        <div class="text-end">
-                            <div class="fw-bold text-info">$<?php echo number_format($monthlyRevenue * 0.25, 0); ?></div>
-                            <div class="small text-info">Positive trend</div>
+                        <hr>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold">Collection Rate</span>
+                            <span class="fw-bold text-success fs-5">85%</span>
                         </div>
-                    </div>
-                    <hr>
-                    <div class="d-flex justify-content-between align-items-center">
-                        <span class="fw-bold">Collection Rate</span>
-                        <span class="fw-bold text-success fs-5">85%</span>
-                    </div>
-                    <div class="mt-2">
-                        <div class="progress" style="height: 8px;">
-                            <div class="progress-bar bg-success" style="width: 85%"></div>
+                        <div class="mt-2">
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-success" style="width: 85%"></div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="mt-3">
-                        <button class="btn btn-outline-primary w-100" onclick="generateFinancialReport()">
-                            <i class="bi bi-file-earmark-text"></i> Generate Report
-                        </button>
+                        <div class="mt-3">
+                            <button class="btn btn-outline-primary w-100" onclick="generateFinancialReport()">
+                                <i class="fas fa-file-alt"></i> Generate Report
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+</div>
+<!-- End Dashboard Wrapper -->
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>

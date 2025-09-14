@@ -5,6 +5,9 @@ require_once '../includes/config.php';
 
 // Set JSON response header
 header('Content-Type: application/json');
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: POST');
+header('Access-Control-Allow-Headers: Content-Type');
 
 // Only allow POST requests
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -18,7 +21,10 @@ try {
     $checkin = $_POST['checkin'] ?? '';
     $checkout = $_POST['checkout'] ?? '';
     $guests = (int)($_POST['guests'] ?? 0);
-    $room_type = $_POST['room_type'] ?? '';
+    $room_type = $_POST['roomType'] ?? '';
+    
+    // Debug logging
+    error_log('Booking API Debug - POST data: ' . print_r($_POST, true));
     
     // Validation
     $errors = [];

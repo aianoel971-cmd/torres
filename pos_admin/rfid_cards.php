@@ -2,6 +2,7 @@
 session_start();
 require_once '../includes/auth.php';
 require_once '../includes/config.php';
+require_once '../includes/functions.php';
 
 // Check if user is logged in and has pos_admin role
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'pos_admin') {
@@ -235,7 +236,7 @@ $transactions_result = $conn->query($transactions_query);
             <div class="col-md-2 sidebar p-0">
                 <div class="p-3">
                     <div class="d-flex align-items-center mb-3">
-                        <img src="logo.png" alt="Logo" class="me-2" style="height: 40px;">
+                        <img src="<?php echo getLogoUrl(); ?>" alt="Logo" class="me-2" style="height: 40px;">
                         <h5 class="mb-0">POS Admin</h5>
                     </div>
                     <nav class="nav flex-column">

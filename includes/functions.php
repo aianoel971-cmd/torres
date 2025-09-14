@@ -6,6 +6,33 @@ if (!defined('CONFIG_LOADED')) {
 }
 
 /**
+ * Get logo URL with proper path resolution for cross-device compatibility
+ */
+function getLogoUrl() {
+    $protocol = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on') ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'];
+    $script_dir = dirname($_SERVER['PHP_SELF']);
+    $base_url = $protocol . '://' . $host . rtrim($script_dir, '/');
+    
+    // Check if we're in a subdirectory and adjust base URL accordingly
+    $current_dir = dirname($_SERVER['PHP_SELF']);
+    $depth = substr_count($current_dir, '/') - 1; // Subtract 1 for the root
+    
+    // Remove subdirectories from base URL to get root
+    for ($i = 0; $i < $depth; $i++) {
+        $base_url = dirname($base_url);
+    }
+    
+    // Check if file exists locally for cache busting
+    $local_path = str_repeat('../', $depth) . APP_LOGO_PATH;
+    if (file_exists($local_path)) {
+        return $base_url . '/' . APP_LOGO_PATH . '?v=' . filemtime($local_path);
+    }
+    
+    return $base_url . '/' . APP_LOGO_PATH . '?v=' . time();
+}
+
+/**
  * Format currency amount
  */
 function format_currency($amount, $currency = 'USD') {

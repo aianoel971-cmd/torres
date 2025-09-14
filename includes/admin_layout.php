@@ -27,10 +27,16 @@ function renderAdminHeader($pageTitle, $currentPage = '') {
         }
         
         .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
             height: 100vh;
+            width: 16.66667%; /* Bootstrap col-md-2 equivalent */
             background: linear-gradient(135deg, var(--primary-color), var(--gold-color));
             border-right: none;
             box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            overflow-y: auto;
+            z-index: 1000;
         }
         
         .sidebar .nav-link {
@@ -52,8 +58,10 @@ function renderAdminHeader($pageTitle, $currentPage = '') {
         }
         
         .main-content {
+            margin-left: 16.66667%; /* Match sidebar width */
             padding: 30px;
             background-color: #f8f9fa;
+            min-height: 100vh;
         }
         
         .page-header {
@@ -144,6 +152,18 @@ function renderAdminHeader($pageTitle, $currentPage = '') {
                             <a href="leave_management.php" class="nav-link <?php echo ($currentPage == 'leave') ? 'active' : ''; ?>">
                                 <i class="bi bi-calendar-check me-2"></i>
                                 Leave Management
+                            </a>
+                        </li>
+                        <li>
+                            <a href="custom_menus.php" class="nav-link <?php echo ($currentPage == 'custom_menus') ? 'active' : ''; ?>">
+                                <i class="bi bi-menu-button-wide me-2"></i>
+                                Custom Menus
+                            </a>
+                        </li>
+                        <li>
+                            <a href="feature_permissions.php" class="nav-link <?php echo ($currentPage == 'feature_permissions') ? 'active' : ''; ?>">
+                                <i class="bi bi-shield-lock me-2"></i>
+                                Feature Permissions
                             </a>
                         </li>
                     </ul>

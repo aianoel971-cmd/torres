@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once '../includes/config.php';
+require_once '../includes/functions.php';
 require_once '../includes/auth.php';
 
 // Check if user is pos_admin
@@ -121,7 +122,7 @@ $categories_result = $conn->query($categories_query);
             <div class="col-md-2 sidebar p-0">
                 <div class="p-3">
                     <div class="d-flex align-items-center mb-3">
-                        <img src="logo.png" alt="Logo" class="me-2" style="height: 40px;">
+                        <img src="<?php echo getLogoUrl(); ?>" alt="Logo" class="me-2" style="height: 40px;">
                         <h5 class="mb-0">POS Admin</h5>
                     </div>
                     <nav class="nav flex-column">

@@ -2,6 +2,7 @@
 session_start();
 require_once '../includes/config.php';
 require_once '../includes/auth.php';
+require_once '../includes/modern_dashboard_layout.php';
 
 // Check if user is pos_admin
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'pos_admin') {
@@ -11,432 +12,120 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'pos_admin') {
 
 $pageTitle = 'POS Admin Dashboard';
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $pageTitle; ?> | <?php echo APP_NAME; ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    <style>
-        :root {
-            --primary-color: #2c3e50;
-            --secondary-color: #34495e;
-            --success-color: #27ae60;
-            --warning-color: #f39c12;
-            --danger-color: #e74c3c;
-            --info-color: #3498db;
-            --light-color: #ecf0f1;
-            --dark-color: #2c3e50;
-            --gold-color: #f1c40f;
-            --purple-color: #9b59b6;
-        }
-        
-        body {
-            background-color: #f8f9fa;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        
-        .sidebar {
-            height: 100vh;
-            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
-            border-right: none;
-            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
-        }
-        
-        .sidebar .nav-link {
-            color: rgba(255,255,255,0.8);
-            padding: 12px 20px;
-            margin: 2px 10px;
-            border-radius: 8px;
-            transition: all 0.3s ease;
-        }
-        
-        .sidebar .nav-link:hover {
-            color: white;
-            background-color: rgba(255,255,255,0.1);
-            transform: translateX(5px);
-        }
-        
-        .sidebar .nav-link.active {
-            color: white;
-            background-color: rgba(255,255,255,0.2);
-            font-weight: 600;
-        }
-        
-        .sidebar .nav-link i {
-            width: 20px;
-        }
-        
-        .main-content {
-            padding: 30px;
-            background-color: #f8f9fa;
-        }
-        
-        .dashboard-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-radius: 15px;
-            padding: 25px;
-            margin-bottom: 30px;
-            color: white;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-        }
-        
-        .dashboard-header h1 {
-            margin: 0;
-            font-weight: 700;
-            font-size: 2.2rem;
-        }
-        
-        .dashboard-header .subtitle {
-            opacity: 0.9;
-            font-size: 1.1rem;
-            margin-top: 5px;
-        }
-        
-        .stats-card {
-            border: none;
-            border-radius: 15px;
-            transition: all 0.3s ease;
-            overflow: hidden;
-            height: 100%;
-        }
-        
-        .stats-card:hover {
-            transform: translateY(-8px);
-            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
-        }
-        
-        .stats-card.products {
-            background: linear-gradient(135deg, var(--info-color), #5dade2);
-            color: white;
-        }
-        
-        .stats-card.sales {
-            background: linear-gradient(135deg, var(--success-color), #58d68d);
-            color: white;
-        }
-        
-        .stats-card.revenue {
-            background: linear-gradient(135deg, var(--warning-color), #f7dc6f);
-            color: white;
-        }
-        
-        .stats-card.stock {
-            background: linear-gradient(135deg, var(--danger-color), #ec7063);
-            color: white;
-        }
-        
-        .stats-card .card-body {
-            padding: 25px;
-        }
-        
-        .stats-card .display-4 {
-            font-size: 3rem;
-            margin-bottom: 15px;
-        }
-        
-        .stats-card h3 {
-            font-size: 2.5rem;
-            font-weight: 700;
-            margin: 10px 0;
-        }
-        
-        .stats-card .card-text {
-            font-size: 1.1rem;
-            opacity: 0.9;
-        }
-        
-        .chart-card {
-            border: none;
-            border-radius: 15px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
-            margin-bottom: 25px;
-        }
-        
-        .chart-card .card-header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-radius: 15px 15px 0 0;
-            padding: 20px;
-            border: none;
-        }
-        
-        .chart-card .card-header h5 {
-            margin: 0;
-            font-weight: 600;
-        }
-        
-        .activity-card {
-            border: none;
-            border-radius: 15px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
-            height: 100%;
-        }
-        
-        .activity-card .card-header {
-            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-            color: white;
-            border-radius: 15px 15px 0 0;
-            padding: 20px;
-            border: none;
-        }
-        
-        .quick-actions .btn {
-            border-radius: 10px;
-            padding: 12px 20px;
-            font-weight: 500;
-            transition: all 0.3s ease;
-            border: none;
-        }
-        
-        .quick-actions .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
-        }
-        
-        .quick-actions .btn-primary {
-            background: linear-gradient(135deg, var(--info-color), #5dade2);
-        }
-        
-        .quick-actions .btn-outline-primary {
-            border: 2px solid var(--info-color);
-            color: var(--info-color);
-        }
-        
-        .quick-actions .btn-outline-primary:hover {
-            background: var(--info-color);
-            border-color: var(--info-color);
-        }
-        
-        .quick-actions .btn-outline-secondary {
-            border: 2px solid var(--secondary-color);
-            color: var(--secondary-color);
-        }
-        
-        .quick-actions .btn-outline-secondary:hover {
-            background: var(--secondary-color);
-            border-color: var(--secondary-color);
-        }
-        
-        .quick-actions .btn-outline-info {
-            border: 2px solid var(--purple-color);
-            color: var(--purple-color);
-        }
-        
-        .quick-actions .btn-outline-info:hover {
-            background: var(--purple-color);
-            border-color: var(--purple-color);
-        }
-        
-        .sales-table {
-            border-radius: 10px;
-            overflow: hidden;
-        }
-        
-        .sales-table th {
-            background-color: var(--light-color);
-            border: none;
-            font-weight: 600;
-            color: var(--dark-color);
-        }
-        
-        .sales-table td {
-            border: none;
-            vertical-align: middle;
-        }
-        
-        .badge {
-            padding: 8px 12px;
-            border-radius: 20px;
-            font-weight: 500;
-        }
-        
-        .progress {
-            height: 8px;
-            border-radius: 10px;
-        }
-        
-        .avatar {
-            width: 35px;
-            height: 35px;
-            border-radius: 50%;
-            background: linear-gradient(135deg, var(--info-color), var(--purple-color));
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-weight: 600;
-        }
-        
-        @media (max-width: 768px) {
-            .sidebar {
-                height: auto;
-            }
-            
-            .main-content {
-                padding: 15px;
-            }
-            
-            .dashboard-header {
-                padding: 20px;
-                text-align: center;
-            }
-            
-            .stats-card {
-                margin-bottom: 20px;
-            }
-        }
-    </style>
-</head>
-<body>
-    <div class="container-fluid">
-        <div class="row">
-            <!-- Sidebar -->
-            <div class="col-md-2 sidebar p-0">
-                <div class="p-3">
-                    <div class="d-flex align-items-center mb-3">
-                        <img src="logo.png" alt="Logo" class="me-2" style="height: 40px;">
-                        <h5 class="mb-0">POS Admin</h5>
+<?php renderModernDashboardHeader($pageTitle, 'Monitor sales performance, manage inventory, and track business metrics'); ?>
+
+
+        <!-- Enhanced Sales Overview Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="stat-card ocean shadow-soft">
+                    <div class="stat-icon">
+                        <i class="fas fa-box"></i>
                     </div>
-                    <nav class="nav flex-column">
-                        <a class="nav-link active" href="dashboard.php">
-                            <i class="bi bi-speedometer2 me-2"></i>Dashboard
-                        </a>
-                        <a class="nav-link" href="products.php">
-                            <i class="bi bi-box me-2"></i>Products
-                        </a>
-                        <a class="nav-link" href="categories.php">
-                            <i class="bi bi-tags me-2"></i>Categories
-                        </a>
-                        <a class="nav-link" href="sales.php">
-                            <i class="bi bi-graph-up me-2"></i>Sales
-                        </a>
-                        <a class="nav-link" href="inventory.php">
-                            <i class="bi bi-boxes me-2"></i>Inventory
-                        </a>
-                        <a class="nav-link" href="rfid_cards.php">
-                            <i class="bi bi-credit-card me-2"></i>RFID Cards
-                        </a>
-                        <a class="nav-link" href="reports.php">
-                            <i class="bi bi-file-earmark-text me-2"></i>Reports
-                        </a>
-                        <a class="nav-link" href="settings.php">
-                            <i class="bi bi-gear me-2"></i>Settings
-                        </a>
-                        <hr>
-                        <a class="nav-link" href="../logout.php">
-                            <i class="bi bi-box-arrow-right me-2"></i>Logout
-                        </a>
-                    </nav>
+                    <div class="stat-content">
+                        <div class="stat-number">247</div>
+                        <div class="stat-label">Total Products</div>
+                        <div class="mt-2">
+                            <small class="text-success">
+                                <i class="fas fa-arrow-up"></i> +12 this month
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card emerald shadow-soft">
+                    <div class="stat-icon">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number">89</div>
+                        <div class="stat-label">Today's Orders</div>
+                        <div class="mt-2">
+                            <small class="text-success">
+                                <i class="fas fa-arrow-up"></i> +15% vs yesterday
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card sunset shadow-soft">
+                    <div class="stat-icon">
+                        <i class="fas fa-dollar-sign"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number">₱24,580</div>
+                        <div class="stat-label">Today's Revenue</div>
+                        <div class="mt-2">
+                            <small class="text-success">
+                                <i class="fas fa-arrow-up"></i> +8.5% vs yesterday
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="stat-card danger shadow-soft">
+                    <div class="stat-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number">7</div>
+                        <div class="stat-label">Low Stock Alerts</div>
+                        <div class="mt-2">
+                            <small class="text-info">
+                                <i class="fas fa-arrow-down"></i> -3 resolved today
+                            </small>
+                        </div>
+                    </div>
+                    <div class="notification-badge">7</div>
                 </div>
             </div>
+        </div>
 
-            <!-- Main Content -->
-            <div class="col-md-10 main-content">
-                <div class="dashboard-header">
-                    <div class="row align-items-center">
-                        <div class="col-md-8">
-                            <h1><i class="bi bi-shop me-3"></i>POS Management Dashboard</h1>
-                            <p class="subtitle mb-0">Monitor sales performance, manage inventory, and track business metrics</p>
-                        </div>
-                        <div class="col-md-4 text-end">
-                            <div class="welcome-section">
-                                <p class="mb-1">Welcome back, <strong><?php echo htmlspecialchars($_SESSION['username']); ?></strong></p>
-                                <p class="mb-0"><i class="bi bi-calendar3 me-2"></i><?php echo date('F j, Y'); ?></p>
-                                <p class="mb-0"><i class="bi bi-clock me-2"></i><span id="current-time"><?php echo date('g:i A'); ?></span></p>
+        <!-- Sales Analytics & Category Performance -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <div class="modern-card">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="card-title"><i class="fas fa-chart-line me-2"></i>Sales Analytics</h5>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn-modern btn-primary-modern btn-sm active">Today</button>
+                                <button type="button" class="btn-modern btn-glass btn-sm">Week</button>
+                                <button type="button" class="btn-modern btn-glass btn-sm">Month</button>
                             </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center mb-3">
+                            <div class="col-4">
+                                <h4 class="text-success">₱24,580</h4>
+                                <small class="text-muted">Total Sales</small>
+                            </div>
+                            <div class="col-4">
+                                <h4 class="text-info">89</h4>
+                                <small class="text-muted">Orders</small>
+                            </div>
+                            <div class="col-4">
+                                <h4 class="text-warning">₱276</h4>
+                                <small class="text-muted">Avg. Order</small>
+                            </div>
+                        </div>
+                        <div class="chart-placeholder bg-light rounded p-4 text-center">
+                            <i class="fas fa-chart-bar display-1 text-muted"></i>
+                            <p class="text-muted mt-2">Sales chart will be displayed here</p>
                         </div>
                     </div>
                 </div>
-
-                <!-- Sales Overview Cards -->
-                <div class="row mb-4">
-                    <div class="col-md-3 mb-3">
-                        <div class="card stats-card products text-center">
-                            <div class="card-body">
-                                <i class="bi bi-box display-4"></i>
-                                <h3 class="mt-2">247</h3>
-                                <p class="card-text">Total Products</p>
-                                <small class="d-block mt-2"><i class="bi bi-arrow-up"></i> +12 this month</small>
-                            </div>
-                        </div>
+            </div>
+            <div class="col-md-4">
+                <div class="modern-card">
+                    <div class="card-header">
+                        <h5 class="card-title"><i class="fas fa-chart-pie me-2"></i>Top Categories</h5>
                     </div>
-                    <div class="col-md-3 mb-3">
-                        <div class="card stats-card sales text-center">
-                            <div class="card-body">
-                                <i class="bi bi-cart-check display-4"></i>
-                                <h3 class="mt-2">89</h3>
-                                <p class="card-text">Today's Orders</p>
-                                <small class="d-block mt-2"><i class="bi bi-arrow-up"></i> +15% vs yesterday</small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <div class="card stats-card revenue text-center">
-                            <div class="card-body">
-                                <i class="bi bi-currency-dollar display-4"></i>
-                                <h3 class="mt-2">₱24,580</h3>
-                                <p class="card-text">Today's Revenue</p>
-                                <small class="d-block mt-2"><i class="bi bi-arrow-up"></i> +8.5% vs yesterday</small>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-3 mb-3">
-                        <div class="card stats-card stock text-center">
-                            <div class="card-body">
-                                <i class="bi bi-exclamation-triangle display-4"></i>
-                                <h3 class="mt-2">7</h3>
-                                <p class="card-text">Low Stock Alerts</p>
-                                <small class="d-block mt-2"><i class="bi bi-arrow-down"></i> -3 resolved today</small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Sales Analytics & Category Performance -->
-                <div class="row mb-4">
-                    <div class="col-md-8">
-                        <div class="card chart-card">
-                            <div class="card-header">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <h5><i class="bi bi-graph-up me-2"></i>Sales Analytics</h5>
-                                    <div class="btn-group btn-group-sm" role="group">
-                                        <button type="button" class="btn btn-outline-light active">Today</button>
-                                        <button type="button" class="btn btn-outline-light">Week</button>
-                                        <button type="button" class="btn btn-outline-light">Month</button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="card-body">
-                                <div class="row text-center mb-3">
-                                    <div class="col-4">
-                                        <h4 class="text-success">₱24,580</h4>
-                                        <small class="text-muted">Total Sales</small>
-                                    </div>
-                                    <div class="col-4">
-                                        <h4 class="text-info">89</h4>
-                                        <small class="text-muted">Orders</small>
-                                    </div>
-                                    <div class="col-4">
-                                        <h4 class="text-warning">₱276</h4>
-                                        <small class="text-muted">Avg. Order</small>
-                                    </div>
-                                </div>
-                                <div class="chart-placeholder bg-light rounded p-4 text-center">
-                                    <i class="bi bi-bar-chart display-1 text-muted"></i>
-                                    <p class="text-muted mt-2">Sales chart will be displayed here</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="card chart-card">
-                            <div class="card-header">
-                                <h5><i class="bi bi-pie-chart me-2"></i>Top Categories</h5>
-                            </div>
-                            <div class="card-body">
+                    <div class="card-body">
                                 <div class="category-item d-flex justify-content-between align-items-center mb-3">
                                     <div class="d-flex align-items-center">
                                         <div class="avatar bg-primary me-3">F</div>
@@ -490,40 +179,40 @@ $pageTitle = 'POS Admin Dashboard';
                     </div>
                 </div>
 
-                <!-- Inventory Management & Staff Performance -->
-                <div class="row">
-                    <div class="col-md-8">
-                        <div class="card activity-card">
-                            <div class="card-header">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <h5 class="mb-0"><i class="bi bi-boxes me-2"></i>Inventory Status & Recent Transactions</h5>
-                                    <div class="btn-group btn-group-sm">
-                                        <button class="btn btn-outline-light active">Stock Alerts</button>
-                                        <button class="btn btn-outline-light">Recent Sales</button>
+        <!-- Inventory Management & Staff Performance -->
+        <div class="row">
+            <div class="col-md-8">
+                <div class="modern-card">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="card-title mb-0"><i class="fas fa-boxes me-2"></i>Inventory Status & Recent Transactions</h5>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-primary active">Stock Alerts</button>
+                                <button class="btn btn-outline-primary">Recent Sales</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="alert alert-warning d-flex align-items-center">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    <div>
+                                        <strong>7 items</strong> are running low on stock
+                                        <br><small>Requires immediate attention</small>
                                     </div>
                                 </div>
                             </div>
-                            <div class="card-body">
-                                <div class="row mb-3">
-                                    <div class="col-md-6">
-                                        <div class="alert alert-warning d-flex align-items-center">
-                                            <i class="bi bi-exclamation-triangle me-2"></i>
-                                            <div>
-                                                <strong>7 items</strong> are running low on stock
-                                                <br><small>Requires immediate attention</small>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="alert alert-info d-flex align-items-center">
-                                            <i class="bi bi-graph-up me-2"></i>
-                                            <div>
-                                                <strong>15 products</strong> are top sellers
-                                                <br><small>Consider restocking soon</small>
-                                            </div>
-                                        </div>
+                            <div class="col-md-6">
+                                <div class="alert alert-info d-flex align-items-center">
+                                    <i class="fas fa-chart-line me-2"></i>
+                                    <div>
+                                        <strong>15 products</strong> are top sellers
+                                        <br><small>Consider restocking soon</small>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
                                 
                                 <div class="table-responsive">
                                     <table class="table sales-table">
@@ -599,12 +288,12 @@ $pageTitle = 'POS Admin Dashboard';
                             </div>
                         </div>
                     </div>
-                    <div class="col-md-4">
-                        <div class="card activity-card">
-                            <div class="card-header">
-                                <h5 class="mb-0"><i class="bi bi-people me-2"></i>Staff Performance</h5>
-                            </div>
-                            <div class="card-body">
+            <div class="col-md-4">
+                <div class="modern-card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0"><i class="fas fa-users me-2"></i>Staff Performance</h5>
+                    </div>
+                    <div class="card-body">
                                 <div class="staff-member d-flex justify-content-between align-items-center mb-3 p-3 bg-light rounded">
                                     <div class="d-flex align-items-center">
                                         <div class="avatar bg-success me-3">M</div>
@@ -800,5 +489,5 @@ $pageTitle = 'POS Admin Dashboard';
             console.log('POS Admin Dashboard initialized successfully');
         });
     </script>
-</body>
-</html>
+
+<?php renderModernDashboardFooter(); ?>
